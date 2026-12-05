@@ -15,7 +15,7 @@ export const qualityApi = {
 
   resolveHold: (args: { holdId: string; decision: 'approved' | 'rejected'; disposition: QualityHold['disposition']; resolvedBy: string }) =>
     mockNetwork(() => {
-      authorize('quality', 'approve')
+      authorize('quality', 'write')
       useQualityStore.getState().resolveHold(args.holdId, args.decision, args.disposition, args.resolvedBy)
       return true
     }),

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PageHeader } from '@/components/shared/page-header'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useSetup } from '../hooks/useSetup'
+import { useOrganizations } from '../hooks/useSetup'
 import { BusinessDetailsCard } from './BusinessDetailsCard'
 
 /**
@@ -11,7 +11,7 @@ import { BusinessDetailsCard } from './BusinessDetailsCard'
  * in Company Profile, and disappears when it's removed.
  */
 export function BusinessDetailsPage() {
-  const { organizations } = useSetup()
+  const { data: organizations = [] } = useOrganizations()
   const [selected, setSelected] = useState<string | undefined>(organizations[0]?.id)
 
   // Fall back to the first organization if the selected one was removed meanwhile.

@@ -6,7 +6,7 @@ export const financeApi = {
   processApPayment: (invoiceId: string) =>
     mockNetwork(() => {
       // Paying a supplier releases cash, so it needs sign-off; recording incoming money doesn't.
-      authorize('finance', 'approve')
+      authorize('finance', 'write')
       useFinanceStore.getState().processApPayment(invoiceId)
       return true
     }),

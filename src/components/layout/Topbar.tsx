@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useThemeStore } from '@/store/themeStore'
-import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useSession, useSignOut } from '@/features/auth/hooks/useAuth'
 import { useCurrency } from '@/features/finance/hooks/useCurrency'
 import type { CurrencyCode } from '@/types'
 
@@ -28,11 +28,12 @@ function initialsOf(name: string): string {
 
 export function Topbar() {
   const { theme, toggleTheme } = useThemeStore()
-  const { currentUser, logout } = useAuth()
+  const { user, company } = useSession()
+  const signOut = useSignOut()
   const { activeCurrency, setActiveCurrency } = useCurrency()
 
-  const displayName = currentUser?.fullName ?? 'Operations Admin'
-  const displayOrg = currentUser?.organizationName ?? 'Global Access'
+  const displayName = user?.fullName ?? ''
+  const displayOrg = company?.name ?? ''
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-5">
@@ -87,10 +88,10 @@ export function Topbar() {
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel>
               Signed in as {displayName}
-              {currentUser?.isSuperUser && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Super User · full access</span>}
+              {company?.isSuperUser && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Super User · full access</span>}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem onClick={() => signOut.mutate()} disabled={signOut.isPending} className="text-destructive focus:text-destructive">
               <LogOut className="h-4 w-4" />
               Log out
             </DropdownMenuItem>

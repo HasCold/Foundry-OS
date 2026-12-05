@@ -1,131 +1,78 @@
-import type { AuthenticatedUser } from '@/features/auth/types'
+import type { UserProfile } from '@/features/auth/types'
+import type { Department } from '@/features/setup/types'
 
 // ---------------------------------------------------------------------------
-// Role-based access control.
+// Role-based access control, as the backend models it.
 //
-//   User ──< Group ──< Role ──< Permission
-//     └──────────────< Role        (roles can also be assigned directly)
+//   Member ──< Role ──< Permission (resource × action)
 //
-// A permission is one action on one resource ("finance:view"). Roles bundle
-// permissions, groups bundle roles, and users get roles directly and/or
-// through groups. A user's effective access is the union of everything
-// reachable — there are no deny rules, so an extra assignment only widens it.
-//
-// The organization's super user (see `RegisteredUser.isSuperUser`) sits above
-// all of this: they implicitly hold every permission and are the only person
-// who can manage roles, groups and assignments. That's why access management
-// itself is deliberately NOT in the permission catalog — it can't be delegated.
+// The super user creates roles, gives each one actions per module, and
+// assigns roles to members; a member's access is the union of their roles.
+// Each action stands on its own: write or delete does not bring read. The
+// super user holds every permission and alone manages access. The backend
+// enforces all of it; the UI only hides what the user can't use.
 // ---------------------------------------------------------------------------
 
 /**
- * Three levels per screen. `write` covers adding, editing and deleting
- * together — not every screen supports all three, so splitting them would
- * mostly produce checkboxes that guard nothing. `approve` stays separate
- * because sign-offs (payments, PO approval, QA dispositions) usually belong
- * to different people than the ones entering the data.
+ * The modules the code itself refers to (routes, sidebar, <Can>). Labels,
+ * grouping and the actions each module supports come from the backend's
+ * catalog (GET /v1/permissions/catalog), not from here.
  */
-export const PERMISSION_ACTIONS = ['view', 'write', 'approve'] as const
+export const RESOURCE_KEYS = [
+  'setup.companyProfile',
+  'setup.businessDetails',
+  'dashboard',
+  'bom',
+  'scheduler',
+  'inventory',
+  'quality',
+  'procurement',
+  'analytics',
+  'finance',
+] as const
+
+export type ResourceKey = (typeof RESOURCE_KEYS)[number]
+
+export const PERMISSION_ACTIONS = ['read', 'write', 'delete'] as const
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number]
 
 export const ACTION_LABELS: Record<PermissionAction, string> = {
-  view: 'View',
+  read: 'Read',
   write: 'Write',
-  approve: 'Approve',
+  delete: 'Delete',
 }
 
-/** Shown under the matrix headings so "Write" isn't ambiguous. */
+/** Shown under the matrix headings so each column is unambiguous. */
 export const ACTION_HINTS: Record<PermissionAction, string> = {
-  view: 'Open and read',
-  write: 'Add, edit, delete',
-  approve: 'Sign off',
+  read: 'Open and view',
+  write: 'Add and edit',
+  delete: 'Remove',
 }
 
-interface ResourceDef {
-  key: string
+/** A single grant as the API names it, e.g. `"inventory:write"`. */
+export type Permission = `${string}:${PermissionAction}`
+
+/** One securable module from the catalog. */
+export interface CatalogResource {
+  resource: string
   label: string
-  /** Only these actions make sense for this resource — the matrix greys out the rest. */
-  actions: readonly PermissionAction[]
+  module: string
+  actions: PermissionAction[]
 }
 
-/**
- * Every securable screen in the app, grouped the way the sidebar groups them.
- * Adding a module to RBAC means adding one entry here; the role editor, the
- * Administrator role and the type of `ResourceKey` all derive from this list.
- */
-export const PERMISSION_CATALOG = [
-  {
-    module: 'Setup',
-    resources: [
-      { key: 'setup.companyProfile', label: 'Company Profile', actions: ['view', 'write'] },
-      { key: 'setup.businessDetails', label: 'Business Details', actions: ['view', 'write'] },
-    ],
-  },
-  {
-    module: 'Overview',
-    resources: [{ key: 'dashboard', label: 'Executive Dashboard', actions: ['view'] }],
-  },
-  {
-    module: 'Engineering',
-    resources: [{ key: 'bom', label: 'BOM & Costing Engine', actions: ['view', 'write'] }],
-  },
-  {
-    module: 'Operations',
-    resources: [
-      { key: 'scheduler', label: 'Production Scheduler', actions: ['view', 'write'] },
-      { key: 'inventory', label: 'Inventory & MRP', actions: ['view', 'write'] },
-    ],
-  },
-  {
-    module: 'Quality & Sourcing',
-    resources: [
-      { key: 'quality', label: 'Quality Assurance', actions: ['view', 'write', 'approve'] },
-      { key: 'procurement', label: 'Procurement', actions: ['view', 'write', 'approve'] },
-    ],
-  },
-  {
-    module: 'Insights',
-    resources: [
-      { key: 'analytics', label: 'BI Analytics', actions: ['view'] },
-      { key: 'finance', label: 'Finance & Ledger', actions: ['view', 'write', 'approve'] },
-    ],
-  },
-] as const satisfies readonly { module: string; resources: readonly ResourceDef[] }[]
-
-export type ResourceKey = (typeof PERMISSION_CATALOG)[number]['resources'][number]['key']
-
-/** A single grant, e.g. `"procurement:approve"`. */
-export type Permission = `${ResourceKey}:${PermissionAction}`
+/** Catalog resources grouped the way the sidebar groups them. */
+export interface CatalogModule {
+  module: string
+  resources: CatalogResource[]
+}
 
 export interface Role {
   id: string
   name: string
   description: string
+  /** Every action the role grants, e.g. "finance:read". */
   permissions: Permission[]
 }
-
-export interface Group {
-  id: string
-  name: string
-  description: string
-  roleIds: string[]
-}
-
-/**
- * What a single user has been given: where they work, and what they can do.
- * Effective access = these roles + every role of these groups. The
- * organization and location record where the user is based; they don't
- * (yet) narrow which organization's data the user can see.
- */
-export interface UserAssignment {
-  /** `null` only for the super user, who spans every organization. */
-  organizationId: string | null
-  locationId: string | null
-  groupIds: string[]
-  roleIds: string[]
-}
-
-/** A user as User Administration sees it: identity from Auth joined with assignments from RBAC. */
-export interface UserAccount extends AuthenticatedUser, UserAssignment {}
 
 export interface RoleInput {
   name: string
@@ -133,14 +80,33 @@ export interface RoleInput {
   permissions: Permission[]
 }
 
-export interface GroupInput {
-  name: string
-  description: string
+export type MemberStatus = 'active' | 'disabled'
+
+/** A person in the company, as User Administration sees them. `id` is the membership token (mbr_…). */
+export interface Member {
+  id: string
+  user: UserProfile
+  isSuperUser: boolean
+  status: MemberStatus
   roleIds: string[]
+  /** Where they work; null for a super user who hasn't been placed. */
+  department: Department | null
 }
 
-export interface CreateUserInput extends UserAssignment {
-  fullName: string
+export type InvitationStatus = 'pending' | 'accepted' | 'revoked'
+
+export interface Invitation {
+  id: string
   email: string
-  password: string
+  department: Department | null
+  roleIds: string[]
+  status: InvitationStatus
+  expiresAt: string
+  createdAt: string
+}
+
+export interface InvitationInput {
+  email: string
+  departmentId: string
+  roleIds: string[]
 }

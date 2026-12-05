@@ -3,7 +3,7 @@ import { Factory } from 'lucide-react'
 
 interface AuthLayoutProps {
   title: string
-  description: string
+  description?: string
   children: ReactNode
 }
 
@@ -29,7 +29,7 @@ export function AuthLayout({ title, description, children }: AuthLayoutProps) {
         <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl backdrop-blur">
           <div className="mb-5">
             <h1 className="text-lg font-semibold text-white">{title}</h1>
-            <p className="mt-1 text-sm text-slate-400">{description}</p>
+            {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
           </div>
           {children}
         </div>

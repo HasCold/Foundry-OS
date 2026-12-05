@@ -1,33 +1,20 @@
-import { useCallback, useMemo } from 'react'
-import { useAuthStore } from '@/features/auth/store/authStore'
-import type { Permission, PermissionAction, ResourceKey } from '../types'
-import { assignmentOf, useRbacStore } from '../store/rbacStore'
-import { ALL_PERMISSIONS, resolvePermissions, toPermission } from '../utils/permissions'
+import { useCallback } from 'react'
+import { useSessionStore } from '@/features/auth/store/sessionStore'
+import type { PermissionAction, ResourceKey } from '../types'
 
 /**
  * The one hook every screen uses to ask "may the signed-in user do this?".
- * Re-renders automatically when the user's roles or groups change, so a
- * revoked permission disappears from the UI immediately.
+ * Answers from the permissions GET /auth/me returned for this session.
  */
 export function usePermissions() {
-  const currentUser = useAuthStore((s) => s.currentUser)
-  const roles = useRbacStore((s) => s.roles)
-  const groups = useRbacStore((s) => s.groups)
-  const assignments = useRbacStore((s) => s.assignments)
-
-  const permissions = useMemo<Set<Permission>>(() => {
-    if (!currentUser) return new Set()
-    if (currentUser.isSuperUser) return new Set(ALL_PERMISSIONS)
-    return resolvePermissions(assignmentOf(assignments, currentUser.id), groups, roles)
-  }, [currentUser, assignments, groups, roles])
+  const session = useSessionStore((s) => s.session)
+  const isSuperUser = session?.company.isSuperUser ?? false
 
   const can = useCallback(
-    (resource: ResourceKey, action: PermissionAction = 'view') => permissions.has(toPermission(resource, action)),
-    [permissions],
+    (resource: ResourceKey, action: PermissionAction = 'read') =>
+      isSuperUser || (session?.permissions.has(`${resource}:${action}`) ?? false),
+    [session, isSuperUser],
   )
 
-  return {
-    can,
-    isSuperUser: currentUser?.isSuperUser ?? false,
-  }
+  return { can, isSuperUser }
 }

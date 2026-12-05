@@ -5,12 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { camelFormErrorsOf } from '@/lib/api'
 import { LOCATION_TYPES, type LocationInput, type LocationType, type OrganizationLocation } from '../types'
 
 interface LocationDialogProps {
   /** `null` while closed; `'new'` to add a location; an existing location to edit it. */
   location: OrganizationLocation | 'new' | null
   isSaving: boolean
+  /** The failed save, if any: shown next to the fields. */
+  error?: unknown
   onClose: () => void
   onSave: (input: LocationInput) => void
 }
@@ -42,7 +45,8 @@ export function LocationDialog({ location, ...props }: LocationDialogProps) {
   return <LocationForm key={location === 'new' ? 'new' : location.id} location={location} {...props} />
 }
 
-function LocationForm({ location, isSaving, onClose, onSave }: Omit<LocationDialogProps, 'location'> & { location: OrganizationLocation | 'new' }) {
+function LocationForm({ location, isSaving, error, onClose, onSave }: Omit<LocationDialogProps, 'location'> & { location: OrganizationLocation | 'new' }) {
+  const { fields, message } = camelFormErrorsOf(error)
   const existing = location === 'new' ? null : location
   const [form, setForm] = useState<LocationInput>(() => {
     if (!existing) return EMPTY_LOCATION
@@ -64,6 +68,7 @@ function LocationForm({ location, isSaving, onClose, onSave }: Omit<LocationDial
           <div className="space-y-1.5">
             <Label htmlFor="location-name">Location name</Label>
             <Input id="location-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Sundar Plant 1" />
+            {fields.name && <p className="text-xs text-destructive">{fields.name}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="location-type">Type</Label>
@@ -90,9 +95,12 @@ function LocationForm({ location, isSaving, onClose, onSave }: Omit<LocationDial
                 onChange={(e) => setForm({ ...form, [field.key]: e.target.value })}
                 placeholder={field.placeholder}
               />
+              {fields[field.key] && <p className="text-xs text-destructive">{fields[field.key]}</p>}
             </div>
           ))}
         </div>
+
+        {message && <p className="text-sm text-destructive">{message}</p>}
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSaving}>

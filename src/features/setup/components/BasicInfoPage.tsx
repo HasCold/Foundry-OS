@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Can } from '@/features/rbac/components/Can'
-import { useSetup } from '../hooks/useSetup'
+import { useOrganizations } from '../hooks/useSetup'
 import { OrganizationCard } from './OrganizationCard'
 import { LocationsCard } from './LocationsCard'
 
@@ -17,11 +17,11 @@ const NEW_TAB = 'new'
  * up another one under the same account.
  */
 export function BasicInfoPage() {
-  const { organizations } = useSetup()
+  const { data: organizations = [] } = useOrganizations()
   const [selected, setSelected] = useState<string>(organizations[0]?.id ?? NEW_TAB)
   const [isCreating, setIsCreating] = useState(false)
 
-  // Fall back to the first organization if the selected one was just removed.
+  // Before the list loads, or for an id no longer listed, show the first organization.
   const isSelectionValid = (selected === NEW_TAB && isCreating) || organizations.some((o) => o.id === selected)
   const activeTab = isSelectionValid ? selected : organizations[0]?.id
 
@@ -61,13 +61,7 @@ export function BasicInfoPage() {
 
         {organizations.map((o) => (
           <TabsContent key={o.id} value={o.id} className="flex flex-col gap-5">
-            <OrganizationCard
-              organization={o}
-              canRemove={organizations.length > 1}
-              onCreated={() => {}}
-              onCancelCreate={() => {}}
-              onRemoved={() => setSelected(organizations.find((other) => other.id !== o.id)?.id ?? NEW_TAB)}
-            />
+            <OrganizationCard organization={o} onCreated={() => {}} />
             <LocationsCard organizationId={o.id} />
           </TabsContent>
         ))}
@@ -76,10 +70,8 @@ export function BasicInfoPage() {
           <TabsContent value={NEW_TAB}>
             <OrganizationCard
               organization={null}
-              canRemove={false}
               onCreated={(organizationId) => stopCreating(organizationId)}
               onCancelCreate={() => stopCreating(undefined)}
-              onRemoved={() => {}}
             />
           </TabsContent>
         )}

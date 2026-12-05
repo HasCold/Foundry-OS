@@ -95,7 +95,7 @@ export function PurchaseOrdersTable({ purchaseOrders, onAdvance, onReceive }: Pu
       accessor: (r) => {
         const advance = NEXT_STATUS[r.status]
         // Approving a draft is a sign-off; marking it in transit or receiving goods is data entry.
-        const canAdvance = advance && can('procurement', advance.next === 'approved' ? 'approve' : 'write')
+        const canAdvance = advance && can('procurement', 'write')
         const canReceive = RECEIVABLE_STATUSES.includes(r.status) && can('procurement', 'write')
         return (
           <div className="flex justify-end gap-1.5">

@@ -93,7 +93,7 @@ export function QualityPage() {
                       <ClipboardList className="h-3.5 w-3.5" /> Log defect
                     </Button>
                   </Can>
-                  <Can resource="quality" action="approve">
+                  <Can resource="quality" action="write">
                     <Button size="sm" variant="success" onClick={() => setResolveTarget({ hold, decision: 'approved' })} className="gap-1">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Approve
                     </Button>

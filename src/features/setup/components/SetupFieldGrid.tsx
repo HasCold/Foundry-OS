@@ -8,17 +8,20 @@ interface SetupFieldGridProps<T> {
   values: T
   isEditing: boolean
   onChange: (key: keyof T & string, value: string) => void
+  /** Server validation messages, keyed by field key. */
+  errors?: Readonly<Record<string, string>>
 }
 
 const formatRangeDate = (iso: string) => (iso ? format(parseISO(iso), 'dd MMM yyyy') : '—')
 
 /** Two-column grid of setup fields — read-only until the page switches into edit mode. */
-export function SetupFieldGrid<T>({ fields, values, isEditing, onChange }: SetupFieldGridProps<T>) {
+export function SetupFieldGrid<T>({ fields, values, isEditing, onChange, errors = {} }: SetupFieldGridProps<T>) {
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
       {fields.map((field) => {
         const id = `setup-${field.key}`
         const value = String(values[field.key])
+        const error = errors[field.key] ?? (field.kind === 'dateRange' ? errors[field.endKey] : undefined)
         return (
           <div key={field.key} className="space-y-2">
             <label htmlFor={id} className="text-sm font-medium text-foreground">
@@ -49,6 +52,7 @@ export function SetupFieldGrid<T>({ fields, values, isEditing, onChange }: Setup
             ) : (
               <Input id={id} value={value} readOnly={!isEditing} onChange={(e) => onChange(field.key, e.target.value)} />
             )}
+            {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
         )
       })}

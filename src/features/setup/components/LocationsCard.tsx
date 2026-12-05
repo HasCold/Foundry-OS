@@ -1,20 +1,26 @@
 import { useState } from 'react'
-import { MapPin, Pencil, Phone, Plus, Star, Trash2 } from 'lucide-react'
-import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { Loader2, MapPin, Network, Pencil, Phone, Plus, Star } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/features/rbac/components/Can'
 import type { OrganizationLocation } from '../types'
-import { useSetup } from '../hooks/useSetup'
+import { formErrorsOf } from '@/lib/api'
+import { useLocations, useSaveLocation, useSetPrimaryLocation } from '../hooks/useSetup'
+import { DepartmentsDialog } from './DepartmentsDialog'
 import { LocationDialog } from './LocationDialog'
 
-/** One organization's sites — plants, warehouses and offices — shown under its profile. */
+/**
+ * One organization's sites (plants, warehouses, offices) and, per site, its
+ * departments. Locations can't be deleted: members are placed at them.
+ */
 export function LocationsCard({ organizationId }: { organizationId: string }) {
-  const { locationsOf, saveLocation, removeLocation, setPrimaryLocation, isSavingLocation, isRemovingLocation } = useSetup()
-  const locations = locationsOf(organizationId)
+  const query = useLocations(organizationId)
+  const saveLocation = useSaveLocation(organizationId)
+  const setPrimary = useSetPrimaryLocation(organizationId)
+  const locations = query.data ?? []
   const [editing, setEditing] = useState<OrganizationLocation | 'new' | null>(null)
-  const [removing, setRemoving] = useState<OrganizationLocation | null>(null)
+  const [viewingDepartments, setViewingDepartments] = useState<OrganizationLocation | null>(null)
 
   // Primary first, then alphabetical — the order people scan for.
   const sorted = [...locations].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.name.localeCompare(b.name))
@@ -40,7 +46,11 @@ export function LocationsCard({ organizationId }: { organizationId: string }) {
       </CardHeader>
 
       <CardContent>
-        {sorted.length === 0 ? (
+        {query.isPending ? (
+          <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-muted-foreground" />
+        ) : query.isError ? (
+          <p className="text-sm text-destructive">{formErrorsOf(query.error).message}</p>
+        ) : sorted.length === 0 ? (
           <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
             No locations yet. Add the first one — it becomes the primary location.
           </p>
@@ -62,22 +72,9 @@ export function LocationsCard({ organizationId }: { organizationId: string }) {
                     </div>
                   </div>
                   <Can resource="setup.companyProfile" action="write">
-                    <div className="flex shrink-0 gap-0.5">
-                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${location.name}`} onClick={() => setEditing(location)}>
-                        <Pencil />
-                      </Button>
-                      {!location.isPrimary && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-7 w-7 text-destructive hover:text-destructive"
-                          aria-label={`Remove ${location.name}`}
-                          onClick={() => setRemoving(location)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      )}
-                    </div>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Edit ${location.name}`} onClick={() => setEditing(location)}>
+                      <Pencil />
+                    </Button>
                   </Can>
                 </div>
 
@@ -96,13 +93,25 @@ export function LocationsCard({ organizationId }: { organizationId: string }) {
                   )}
                 </div>
 
-                {!location.isPrimary && (
-                  <Can resource="setup.companyProfile" action="write">
-                    <Button size="xs" variant="ghost" className="mt-auto self-start px-0 text-primary hover:bg-transparent hover:underline" onClick={() => setPrimaryLocation(location.id)}>
-                      Make primary
-                    </Button>
-                  </Can>
-                )}
+                <div className="mt-auto flex items-center justify-between gap-2">
+                  <Button size="xs" variant="ghost" className="px-0 text-primary hover:bg-transparent hover:underline" onClick={() => setViewingDepartments(location)}>
+                    <Network className="h-3.5 w-3.5" />
+                    Departments
+                  </Button>
+                  {!location.isPrimary && (
+                    <Can resource="setup.companyProfile" action="write">
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className="px-0 text-muted-foreground hover:bg-transparent hover:text-foreground hover:underline"
+                        disabled={setPrimary.isPending}
+                        onClick={() => setPrimary.mutate(location.id)}
+                      >
+                        Make primary
+                      </Button>
+                    </Can>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -111,20 +120,21 @@ export function LocationsCard({ organizationId }: { organizationId: string }) {
 
       <LocationDialog
         location={editing}
-        isSaving={isSavingLocation}
-        onClose={() => setEditing(null)}
-        onSave={(input) => saveLocation(organizationId, editing === 'new' || !editing ? null : editing.id, input, () => setEditing(null))}
+        isSaving={saveLocation.isPending}
+        error={saveLocation.error}
+        onClose={() => {
+          saveLocation.reset()
+          setEditing(null)
+        }}
+        onSave={(input) =>
+          saveLocation.mutate(
+            { locationId: editing === 'new' || !editing ? null : editing.id, input },
+            { onSuccess: () => setEditing(null) },
+          )
+        }
       />
 
-      <ConfirmDialog
-        open={!!removing}
-        title={`Remove "${removing?.name}"?`}
-        description="This location will no longer appear anywhere in the organization's setup."
-        confirmLabel="Remove location"
-        isPending={isRemovingLocation}
-        onClose={() => setRemoving(null)}
-        onConfirm={() => removing && removeLocation(removing.id, () => setRemoving(null))}
-      />
+      <DepartmentsDialog location={viewingDepartments} onClose={() => setViewingDepartments(null)} />
     </Card>
   )
 }

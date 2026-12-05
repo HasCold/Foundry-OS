@@ -105,7 +105,7 @@ export function MrpPanel({ lastRun, onRun, isRunning }: { lastRun: MrpRunResult 
                         </p>
                         <p className="text-xs text-muted-foreground">Est. value {formatMoney(po.totalValue)} · needed by {formatDate(po.expectedDate)}</p>
                       </div>
-                      <Can resource="procurement" action="approve">
+                      <Can resource="procurement" action="write">
                         <Button size="sm" onClick={() => approveSuggested(po)}>
                           Approve &amp; Convert to PO
                         </Button>

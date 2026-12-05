@@ -12,7 +12,6 @@ import {
   Info,
   Building2,
   Users,
-  UsersRound,
   KeyRound,
   type LucideIcon,
 } from 'lucide-react'
@@ -49,7 +48,6 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     label: 'Utilities',
     items: [
       { to: '/utilities/users', label: 'User Administration', icon: Users, superUserOnly: true },
-      { to: '/utilities/groups', label: 'Groups', icon: UsersRound, superUserOnly: true },
       { to: '/utilities/roles', label: 'Roles', icon: KeyRound, superUserOnly: true },
     ],
   },
@@ -137,9 +135,9 @@ export function Sidebar() {
 
       <div className="border-t border-border p-3">
         <div className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">In-memory demo mode</p>
+          <p className="font-medium text-foreground">Demo data</p>
           <p className="mt-0.5">
-            All data is simulated client-side. Refreshing resets the session.
+            Setup and user administration are live. Operations, quality, sourcing and finance still show sample data.
           </p>
         </div>
       </div>

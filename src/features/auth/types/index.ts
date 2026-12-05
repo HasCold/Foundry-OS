@@ -1,4 +1,4 @@
-/** Industries offered on the sign-up form; purely cosmetic (no logic branches on it). */
+/** Industries offered on the sign-up form; purely descriptive. */
 export const INDUSTRY_TYPES = [
   'Discrete Manufacturing',
   'Process Manufacturing',
@@ -11,41 +11,24 @@ export const INDUSTRY_TYPES = [
 
 export type IndustryType = (typeof INDUSTRY_TYPES)[number]
 
-/** Deactivated accounts keep their history but can no longer sign in. */
-export type UserStatus = 'active' | 'disabled'
+export type UserStatus = 'pending_verification' | 'active' | 'disabled'
 
-/**
- * A registered account. Password is stored in plaintext in-memory — this is
- * an explicitly demo-only, no-backend auth simulation, never a real auth
- * system. Nothing here should be mistaken for production practice.
- */
-export interface RegisteredUser {
+/** A person, as the app shows them. `id` is the public user token (usr_…). */
+export interface UserProfile {
   id: string
   fullName: string
   email: string
-  password: string
-  organizationName: string
-  industry: IndustryType
   status: UserStatus
-  /**
-   * The organization's owner — whoever signed the organization up. A super
-   * user bypasses every permission check and is the only one who can manage
-   * roles, groups and users. Accounts created from User Administration never are.
-   */
-  isSuperUser: boolean
+  lastLoginAt: string | null
 }
 
-/** The subset of a registered user that's safe to keep around as "the current session". */
-export type AuthenticatedUser = Omit<RegisteredUser, 'password'>
-
-/** Which screen of the auth flow is currently showing. Drives routing inside `/auth`. */
-export type AuthView = 'login' | 'signup' | 'verify' | 'forgot-password' | 'reset-success'
-
-/** What an administrator supplies when creating a user inside an existing organization. */
-export interface NewUserInput {
-  fullName: string
-  email: string
-  password: string
+/** A company the person belongs to. `id` is the public company token (cmp_…). */
+export interface CompanyProfile {
+  id: string
+  name: string
+  industry: string
+  /** The company's owner: holds every permission and alone manages access. */
+  isSuperUser: boolean
 }
 
 export interface SignUpInput {
@@ -57,7 +40,34 @@ export interface SignUpInput {
 }
 
 export interface LoginInput {
-  organizationName: string
   email: string
   password: string
 }
+
+/**
+ * Where a correct password leads: straight into the only company the person
+ * can enter, or to a picker when there are several.
+ */
+export type LoginResult =
+  | { kind: 'signed-in' }
+  | { kind: 'select-company'; ticket: string; companies: CompanyProfile[] }
+
+/** After the email is verified: the company still awaits approval, or the person can sign in. */
+export type VerifyEmailNext = 'await-approval' | 'login'
+
+export interface InvitationPreview {
+  email: string
+  companyName: string
+  invitedByName: string
+  /** true: accept with the existing account's password; false: choose a name and a password. */
+  hasAccount: boolean
+}
+
+export interface AcceptInvitationInput {
+  code: string
+  password: string
+  fullName?: string
+}
+
+/** Why a signed-in session can't be used, shown on the account-status screen. */
+export type AccountBlock = 'pending-approval' | 'suspended' | 'access-removed'

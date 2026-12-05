@@ -6,7 +6,8 @@ interface EditActionsProps {
   isDirty: boolean
   isSaving: boolean
   onEdit: () => void
-  onCancel: () => void
+  /** Omit to hide Cancel (a form that must be completed). */
+  onCancel?: () => void
   onSave: () => void
 }
 
@@ -23,9 +24,11 @@ export function EditActions({ isEditing, isDirty, isSaving, onEdit, onCancel, on
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={onCancel} disabled={isSaving}>
-        Cancel
-      </Button>
+      {onCancel && (
+        <Button variant="ghost" size="sm" onClick={onCancel} disabled={isSaving}>
+          Cancel
+        </Button>
+      )}
       <Button size="sm" onClick={onSave} disabled={!isDirty || isSaving}>
         {isSaving && <Loader2 className="animate-spin" />}
         Save changes

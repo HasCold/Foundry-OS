@@ -34,7 +34,7 @@ export function SuggestedPOList({ suggested, onApprove }: { suggested: PurchaseO
               Est. value {formatMoney(po.totalValue)} · needed by {formatDate(po.expectedDate)}
             </p>
           </div>
-          <Can resource="procurement" action="approve">
+          <Can resource="procurement" action="write">
             <Button size="sm" onClick={() => onApprove(po)}>
               Approve &amp; Convert to PO
             </Button>

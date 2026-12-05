@@ -6,13 +6,18 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import type { Role } from '../../types'
-import { useAccessControl } from '../../hooks/useAccessControl'
+import { useDeleteRole, useMembers, useRoles, useSaveRole } from '../../hooks/useAccessControl'
 import { RoleDialog } from './RoleDialog'
 
 export function RolesPage() {
-  const { roles, roleUsage, saveRole, deleteRole, isSavingRole, isDeletingRole } = useAccessControl()
+  const { data: roles = [], isPending } = useRoles()
+  const { data: members = [] } = useMembers()
+  const saveRole = useSaveRole()
+  const deleteRole = useDeleteRole()
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Role | null>(null)
+
+  const holders = (roleId: string) => members.filter((m) => m.roleIds.includes(roleId)).length
 
   const columns: DataTableColumn<Role>[] = [
     {
@@ -30,14 +35,8 @@ export function RolesPage() {
     {
       id: 'usage',
       header: 'Assigned to',
-      accessor: (r) => {
-        const usage = roleUsage(r.id)
-        return (
-          <span className="text-xs text-muted-foreground">
-            {usage.groups} group(s) · {usage.users} user(s) directly
-          </span>
-        )
-      },
+      accessor: (r) => <span className="text-xs text-muted-foreground">{holders(r.id)} user(s)</span>,
+      sortValue: (r) => holders(r.id),
     },
     {
       id: 'actions',
@@ -48,7 +47,13 @@ export function RolesPage() {
           <Button size="icon" variant="ghost" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
             <Pencil />
           </Button>
-          <Button size="icon" variant="ghost" aria-label={`Delete ${r.name}`} onClick={() => setDeleting(r)} className="text-destructive hover:text-destructive">
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={`Delete ${r.name}`}
+            onClick={() => setDeleting(r)}
+            className="text-destructive hover:text-destructive"
+          >
             <Trash2 />
           </Button>
         </div>
@@ -60,7 +65,7 @@ export function RolesPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Roles"
-        description="A role is a named set of permissions. Assign roles to groups, or straight to a user."
+        description="A role is a named set of permissions. Give users one or more roles; their access is everything their roles allow."
         actions={
           <Button size="sm" onClick={() => setEditing('new')}>
             <Plus />
@@ -79,26 +84,31 @@ export function RolesPage() {
             searchPlaceholder="Search roles…"
             searchAccessor={(r) => `${r.name} ${r.description}`}
             defaultSort={{ columnId: 'name', direction: 'asc' }}
-            emptyMessage="No roles yet — create one to start granting access."
+            emptyMessage={isPending ? 'Loading roles…' : 'No roles yet — create one to start granting access.'}
           />
         </CardContent>
       </Card>
 
       <RoleDialog
         role={editing}
-        isSaving={isSavingRole}
+        isSaving={saveRole.isPending}
         onClose={() => setEditing(null)}
-        onSave={(input) => saveRole(editing === 'new' || !editing ? null : editing.id, input, () => setEditing(null))}
+        onSave={(input) =>
+          saveRole.mutate(
+            { roleId: editing === 'new' || !editing ? null : editing.id, input },
+            { onSuccess: () => setEditing(null) },
+          )
+        }
       />
 
       <ConfirmDialog
         open={!!deleting}
         title={`Delete role "${deleting?.name}"?`}
-        description="This can't be undone. A role that's still assigned to a group or user can't be deleted."
+        description="This can't be undone. A role that is still assigned to a user can't be deleted; remove it from them first."
         confirmLabel="Delete role"
-        isPending={isDeletingRole}
+        isPending={deleteRole.isPending}
         onClose={() => setDeleting(null)}
-        onConfirm={() => deleting && deleteRole(deleting.id, () => setDeleting(null))}
+        onConfirm={() => deleting && deleteRole.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
       />
     </div>
   )

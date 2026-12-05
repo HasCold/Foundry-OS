@@ -1,63 +1,86 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../hooks/useAuth'
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { formErrorsOf } from '@/lib/api'
+import { useResendVerification, useVerifyEmail } from '../hooks/useAuth'
 import { AuthLayout } from './AuthLayout'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
-import { Loader2, MailCheck } from 'lucide-react'
+import { AuthAlert, AuthField, AuthSubmit } from './AuthForm'
+import type { LoginNotice } from './LoginPage'
 
-/**
- * Simulated OTP screen. There's no real email being sent — any 4 or 6 digit
- * code is accepted (validated in `authStore.verifyEmail`) so the flow can be
- * exercised end-to-end without a mail server.
- */
+/** /verify?email=… — the email comes in the URL so a page reload keeps it. */
 export function VerifyEmailPage() {
-  const { verifyEmail, isVerifying, pendingSignUpEmail } = useAuth()
   const navigate = useNavigate()
-  const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [params] = useSearchParams()
 
-  // No sign-up in progress (e.g. user navigated here directly) — nothing to verify.
-  useEffect(() => {
-    if (!pendingSignUpEmail) navigate('/signup', { replace: true })
-  }, [pendingSignUpEmail, navigate])
+  const [email, setEmail] = useState(params.get('email') ?? '')
+  const [code, setCode] = useState('')
+
+  const verify = useVerifyEmail()
+  const resend = useResendVerification()
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setError(null)
-    verifyEmail(code, (result) => {
-      if (result.ok) navigate('/', { replace: true })
-      else setError(result.error ?? 'Verification failed.')
-    })
+    verify.mutate(
+      { email, code },
+      {
+        onSuccess: (next) => {
+          if (next === 'await-approval') {
+            navigate('/account-status', { state: { block: 'pending-approval' }, replace: true })
+          } else {
+            navigate('/login', { state: { notice: 'Email verified. Sign in to continue.', email } satisfies LoginNotice, replace: true })
+          }
+        },
+      },
+    )
   }
 
+  const { fields, message } = formErrorsOf(verify.error)
+  const resendError = formErrorsOf(resend.error).message
   return (
-    <AuthLayout title="Verify your email" description={`Enter the code we "sent" to ${pendingSignUpEmail ?? 'your email'} to finish setting up your account.`}>
+    <AuthLayout title="Verify your email" description="Enter the 6-digit code we sent to your email address.">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex items-center gap-2 rounded-md border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-300">
-          <MailCheck className="h-4 w-4 shrink-0" />
-          This is a simulated inbox — any 4 or 6 digit code will confirm your account.
+        <AuthField
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={fields.email}
+          required
+        />
+        <AuthField
+          label="Verification code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          placeholder="123456"
+          className="tracking-[0.4em]"
+          error={fields.code}
+          required
+        />
+
+        {message && <AuthAlert>{message}</AuthAlert>}
+        {resend.isSuccess && !resend.isPending && <AuthAlert tone="success">{resend.data.message}</AuthAlert>}
+        {resendError && <AuthAlert>{resendError}</AuthAlert>}
+
+        <AuthSubmit pending={verify.isPending}>Verify email</AuthSubmit>
+
+        <div className="flex items-center justify-between text-sm">
+          <button
+            type="button"
+            disabled={!email || resend.isPending}
+            onClick={() => resend.mutate(email)}
+            className="font-medium text-blue-400 hover:text-blue-300 disabled:opacity-50"
+          >
+            Send a new code
+          </button>
+          <Link to="/login" className="text-slate-400 hover:text-slate-200">
+            Back to sign in
+          </Link>
         </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-slate-300">Confirmation code</Label>
-          <Input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="123456"
-            inputMode="numeric"
-            required
-            className="border-slate-700 bg-slate-800 text-center text-lg tracking-[0.5em] text-white placeholder:tracking-normal placeholder:text-slate-500"
-          />
-        </div>
-
-        {error && <p className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
-
-        <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-500" disabled={isVerifying}>
-          {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Verify & continue
-        </Button>
       </form>
     </AuthLayout>
   )

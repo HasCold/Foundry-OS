@@ -3,13 +3,14 @@ import type { IndustryType } from '@/features/auth/types'
 // ---------------------------------------------------------------------------
 // Company setup.
 //
-//   Company (the account that signed up) ──< Organization ──< Location
+//   Company (the account that signed up) ──< Organization ──< Location ──< Department
 //
 // One company can run several businesses from a single FoundryOS account.
 // Each business is an Organization with its own profile (code, currency,
 // fiscal year…), its own Business Details (legal registration, tax numbers,
 // contact info — each business is usually its own legal entity) and its own
-// sites.
+// sites; each site has the departments people work in. None of these can be
+// deleted (members are placed in them); they are only created and edited.
 // ---------------------------------------------------------------------------
 
 export const BASE_CURRENCIES = [
@@ -72,6 +73,20 @@ export interface OrganizationLocation {
 }
 
 export type LocationInput = Omit<OrganizationLocation, 'id' | 'organizationId' | 'isPrimary'>
+
+/** A department at one location; members are placed in departments. */
+export interface Department {
+  id: string
+  organizationId: string
+  locationId: string
+  name: string
+  description: string
+}
+
+export interface DepartmentInput {
+  name: string
+  description: string
+}
 
 /**
  * Describes one input on a setup form. Plain fields render as a text input,

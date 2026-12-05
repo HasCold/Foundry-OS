@@ -34,7 +34,7 @@ function RoleForm({ role, isSaving, onClose, onSave }: Omit<RoleDialogProps, 'ro
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>{existing ? `Edit role — ${existing.name}` : 'New role'}</DialogTitle>
-          <DialogDescription>Pick exactly what this role can do. Granting Write or Approve also grants View.</DialogDescription>
+          <DialogDescription>Pick exactly what this role can do. Each action stands on its own: Write or Delete doesn&apos;t include Read, so tick Read too if the role should open the screen.</DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -48,7 +48,7 @@ function RoleForm({ role, isSaving, onClose, onSave }: Omit<RoleDialogProps, 'ro
               id="role-description"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Finance view only"
+              placeholder="Reads finance"
             />
           </div>
         </div>
