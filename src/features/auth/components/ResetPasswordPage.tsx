@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { formErrorsOf } from '@/lib/api'
 import { useForgotPassword, useResetPassword } from '../hooks/useAuth'
 import { AuthLayout } from './AuthLayout'
-import { AuthAlert, AuthField, AuthSubmit } from './AuthForm'
+import { AuthAlert, AuthField, AuthSubmit, CHECK_SPAM_HINT } from './AuthForm'
 import type { LoginNotice } from './LoginPage'
 
 /** /reset-password?email=… — the code from the email plus a new password. */
@@ -54,6 +54,7 @@ export function ResetPasswordPage() {
           placeholder="123456"
           className="tracking-[0.4em]"
           error={fields.code}
+          hint={CHECK_SPAM_HINT}
           required
         />
         <AuthField

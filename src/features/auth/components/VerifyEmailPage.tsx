@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { formErrorsOf } from '@/lib/api'
 import { useResendVerification, useVerifyEmail } from '../hooks/useAuth'
 import { AuthLayout } from './AuthLayout'
-import { AuthAlert, AuthField, AuthSubmit } from './AuthForm'
+import { AuthAlert, AuthField, AuthSubmit, CHECK_SPAM_HINT } from './AuthForm'
 import type { LoginNotice } from './LoginPage'
 
 /** /verify?email=… — the email comes in the URL so a page reload keeps it. */
@@ -59,6 +59,7 @@ export function VerifyEmailPage() {
           placeholder="123456"
           className="tracking-[0.4em]"
           error={fields.code}
+          hint={CHECK_SPAM_HINT}
           required
         />
 

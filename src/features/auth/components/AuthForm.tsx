@@ -14,9 +14,10 @@ interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string
   /** Rendered at the right of the label row (e.g. "Forgot password?"). */
   aside?: ReactNode
+  hint?: ReactNode
 }
 
-export function AuthField({ label, error, aside, id, className, type, ...input }: AuthFieldProps) {
+export function AuthField({ label, error, aside, hint, id, className, type, ...input }: AuthFieldProps) {
   const fieldId = id ?? input.name
   const isPassword = type === 'password'
   const [visible, setVisible] = useState(false)
@@ -53,7 +54,7 @@ export function AuthField({ label, error, aside, id, className, type, ...input }
           </button>
         )}
       </div>
-      {error && <p className="text-xs text-red-400">{capitalize(error)}</p>}
+      {error ? <p className="text-xs text-red-400">{capitalize(error)}</p> : hint && <p className="text-xs text-slate-400">{hint}</p>}
     </div>
   )
 }
@@ -76,6 +77,8 @@ export function AuthSubmit({ pending, children }: { pending: boolean; children: 
     </Button>
   )
 }
+
+export const CHECK_SPAM_HINT = "Find the code in your email inbox. Not there? Check your spam or junk folder."
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1)
