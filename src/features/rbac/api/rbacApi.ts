@@ -26,8 +26,8 @@ export const rbacApi = {
   listMembers: async () => (await api.get<{ members: MemberProfileDTO[] }>('/members')).members.map(toMember),
   setMemberRoles: (memberId: string, roleIds: string[]) =>
     api.put<MessageResponse>(`/members/${id(memberId)}/roles`, { role_ids: roleIds }),
-  setMemberPlacement: (memberId: string, departmentId: string) =>
-    api.put<MessageResponse>(`/members/${id(memberId)}/placement`, { department_id: departmentId }),
+  setMemberPlacement: (memberId: string, departmentIds: string[]) =>
+    api.put<MessageResponse>(`/members/${id(memberId)}/placement`, { department_ids: departmentIds }),
   disableMember: (memberId: string) => api.post<MessageResponse>(`/members/${id(memberId)}/disable`),
   enableMember: (memberId: string) => api.post<MessageResponse>(`/members/${id(memberId)}/enable`),
 
@@ -37,7 +37,7 @@ export const rbacApi = {
     toInvitation(
       await api.post<InvitationProfileDTO>('/invitations', {
         email: input.email,
-        department_id: input.departmentId,
+        department_ids: input.departmentIds,
         role_ids: input.roleIds,
       }),
     ),

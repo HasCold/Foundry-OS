@@ -6,8 +6,6 @@ import type { Placement } from './placement'
 interface PlacementPickerProps {
   value: Placement
   onChange: (next: Placement) => void
-  /** The server's message for department_id, shown under the department select. */
-  error?: string
 }
 
 /**
@@ -15,7 +13,7 @@ interface PlacementPickerProps {
  * it. Changing a level clears the levels below, so the department always
  * belongs to the chosen location (the backend checks that too).
  */
-export function PlacementPicker({ value, onChange, error }: PlacementPickerProps) {
+export function PlacementPicker({ value, onChange }: PlacementPickerProps) {
   const organizations = useOrganizations()
   const locations = useLocations(value.organizationId)
   const departments = useDepartments(value.organizationId, value.locationId)
@@ -50,7 +48,6 @@ export function PlacementPicker({ value, onChange, error }: PlacementPickerProps
         {value.locationId && !departments.isPending && deptList.length === 0 && (
           <p className="text-xs text-muted-foreground">No departments here yet. Add them in Company Profile → Locations.</p>
         )}
-        {error && <p className="text-xs text-destructive">{error}</p>}
       </div>
     </div>
   )

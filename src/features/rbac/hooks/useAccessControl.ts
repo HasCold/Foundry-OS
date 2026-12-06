@@ -74,8 +74,8 @@ export function useMembers() {
 export function useSaveMemberAccess() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (args: { memberId: string; departmentId: string | null; roleIds: string[] | null }) => {
-      if (args.departmentId) await rbacApi.setMemberPlacement(args.memberId, args.departmentId)
+    mutationFn: async (args: { memberId: string; departmentIds: string[] | null; roleIds: string[] | null }) => {
+      if (args.departmentIds) await rbacApi.setMemberPlacement(args.memberId, args.departmentIds)
       if (args.roleIds) await rbacApi.setMemberRoles(args.memberId, args.roleIds)
     },
     onSuccess: () => saved('Access updated'),

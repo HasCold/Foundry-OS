@@ -8,8 +8,8 @@ import { formErrorsOf } from '@/lib/api'
 import { useCreateInvitation } from '../../hooks/useAccessControl'
 import type { Role } from '../../types'
 import { AssignmentChecklist } from '../AssignmentChecklist'
-import { EMPTY_PLACEMENT, type Placement } from './placement'
-import { PlacementPicker } from './PlacementPicker'
+import { departmentIdsOf, EMPTY_PLACEMENT, type Placement } from './placement'
+import { PlacementList } from './PlacementList'
 
 interface InviteDialogProps {
   open: boolean
@@ -20,7 +20,7 @@ interface InviteDialogProps {
 /**
  * Invites someone into the company. FoundryOS emails them a link; they choose
  * their own password (or confirm their existing account) when they accept,
- * and join in this department with these roles.
+ * and join in these departments (in one organization or several) with these roles.
  */
 export function InviteDialog({ open, roles, onClose }: InviteDialogProps) {
   return (
@@ -33,13 +33,14 @@ export function InviteDialog({ open, roles, onClose }: InviteDialogProps) {
 function InviteForm({ roles, onClose }: { roles: Role[]; onClose: () => void }) {
   const invite = useCreateInvitation()
   const [email, setEmail] = useState('')
-  const [placement, setPlacement] = useState<Placement>(EMPTY_PLACEMENT)
+  const [placements, setPlacements] = useState<Placement[]>([EMPTY_PLACEMENT])
   const [roleIds, setRoleIds] = useState<string[]>([])
+  const departmentIds = departmentIdsOf(placements)
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!placement.departmentId) return
-    invite.mutate({ email: email.trim(), departmentId: placement.departmentId, roleIds }, { onSuccess: onClose })
+    if (!departmentIds) return
+    invite.mutate({ email: email.trim(), departmentIds, roleIds }, { onSuccess: onClose })
   }
 
   const { fields, message } = formErrorsOf(invite.error)
@@ -69,7 +70,7 @@ function InviteForm({ roles, onClose }: { roles: Role[]; onClose: () => void }) 
 
       <section className="space-y-2">
         <h3 className="text-sm font-medium text-foreground">Will work in</h3>
-        <PlacementPicker value={placement} onChange={setPlacement} error={fields.departmentId} />
+        <PlacementList value={placements} onChange={setPlacements} error={fields.departmentIds} />
       </section>
 
       <AssignmentChecklist
@@ -87,7 +88,7 @@ function InviteForm({ roles, onClose }: { roles: Role[]; onClose: () => void }) 
         <Button type="button" variant="outline" onClick={onClose} disabled={invite.isPending}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!email.trim() || !placement.departmentId || invite.isPending}>
+        <Button type="submit" disabled={!email.trim() || !departmentIds || invite.isPending}>
           {invite.isPending && <Loader2 className="animate-spin" />}
           Send invitation
         </Button>

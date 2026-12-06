@@ -33,7 +33,7 @@ export interface MemberProfileDTO {
   is_super_user: boolean
   status: MembershipStatusDTO
   role_ids: string[]
-  department: DepartmentProfileDTO | null
+  departments: DepartmentProfileDTO[]
 }
 
 export type InvitationStatusDTO =
@@ -45,7 +45,7 @@ export type InvitationStatusDTO =
 export interface InvitationProfileDTO {
   token: string
   email: string
-  department: DepartmentProfileDTO | null
+  departments: DepartmentProfileDTO[]
   role_ids: string[]
   status: InvitationStatusDTO
   expires_at: string

@@ -5,8 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useSaveMemberAccess } from '../../hooks/useAccessControl'
 import type { Member, Role } from '../../types'
 import { AssignmentChecklist } from '../AssignmentChecklist'
-import { EMPTY_PLACEMENT, type Placement } from './placement'
-import { PlacementPicker } from './PlacementPicker'
+import { departmentIdsOf, placementsOf, type Placement } from './placement'
+import { PlacementList } from './PlacementList'
 
 interface MemberAccessDialogProps {
   member: Member | null
@@ -27,22 +27,21 @@ export function MemberAccessDialog({ member, roles, onClose }: MemberAccessDialo
 
 function MemberAccessForm({ member, roles, onClose }: { member: Member; roles: Role[]; onClose: () => void }) {
   const save = useSaveMemberAccess()
-  const [placement, setPlacement] = useState<Placement>(
-    member.department
-      ? { organizationId: member.department.organizationId, locationId: member.department.locationId, departmentId: member.department.id }
-      : EMPTY_PLACEMENT,
-  )
+  const [placements, setPlacements] = useState<Placement[]>(placementsOf(member.departments))
   const [roleIds, setRoleIds] = useState(member.roleIds)
 
-  const placementChanged = placement.departmentId !== (member.department?.id ?? null)
+  const departmentIds = departmentIdsOf(placements)
+  const current = member.departments.map((d) => d.id)
+  const placementChanged =
+    departmentIds !== null && (departmentIds.length !== current.length || departmentIds.some((id) => !current.includes(id)))
   const rolesChanged = roleIds.length !== member.roleIds.length || roleIds.some((id) => !member.roleIds.includes(id))
-  const canSave = Boolean(placement.departmentId) && (placementChanged || rolesChanged)
+  const canSave = departmentIds !== null && (placementChanged || rolesChanged)
 
   const submit = () =>
     save.mutate(
       {
         memberId: member.id,
-        departmentId: placementChanged ? placement.departmentId : null,
+        departmentIds: placementChanged ? departmentIds : null,
         roleIds: rolesChanged ? roleIds : null,
       },
       { onSuccess: onClose },
@@ -57,7 +56,7 @@ function MemberAccessForm({ member, roles, onClose }: { member: Member; roles: R
 
       <section className="space-y-2">
         <h3 className="text-sm font-medium text-foreground">Works in</h3>
-        <PlacementPicker value={placement} onChange={setPlacement} />
+        <PlacementList value={placements} onChange={setPlacements} />
       </section>
 
       <AssignmentChecklist

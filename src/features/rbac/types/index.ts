@@ -89,8 +89,8 @@ export interface Member {
   isSuperUser: boolean
   status: MemberStatus
   roleIds: string[]
-  /** Where they work; null for a super user who hasn't been placed. */
-  department: Department | null
+  /** Where they work, one department per place; empty for a super user who hasn't been placed. */
+  departments: Department[]
 }
 
 export type InvitationStatus = 'pending' | 'accepted' | 'revoked'
@@ -98,7 +98,7 @@ export type InvitationStatus = 'pending' | 'accepted' | 'revoked'
 export interface Invitation {
   id: string
   email: string
-  department: Department | null
+  departments: Department[]
   roleIds: string[]
   status: InvitationStatus
   expiresAt: string
@@ -107,6 +107,6 @@ export interface Invitation {
 
 export interface InvitationInput {
   email: string
-  departmentId: string
+  departmentIds: string[]
   roleIds: string[]
 }

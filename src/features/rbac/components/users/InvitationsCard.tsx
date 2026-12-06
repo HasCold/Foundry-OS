@@ -34,7 +34,7 @@ export function InvitationsCard({ roles, organizations, locations }: Invitations
     {
       id: 'placement',
       header: 'Will work in',
-      accessor: (i) => <PlacementLabel department={i.department} organizations={organizations} locations={locations} />,
+      accessor: (i) => <PlacementLabel departments={i.departments} organizations={organizations} locations={locations} />,
     },
     {
       id: 'roles',

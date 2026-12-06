@@ -38,7 +38,7 @@ export function toMember(dto: MemberProfileDTO): Member {
     isSuperUser: dto.is_super_user,
     status: dto.status === 'MEMBERSHIP_STATUS_DISABLED' ? 'disabled' : 'active',
     roleIds: dto.role_ids,
-    department: dto.department ? toDepartment(dto.department) : null,
+    departments: (dto.departments ?? []).map(toDepartment),
   }
 }
 
@@ -53,7 +53,7 @@ export function toInvitation(dto: InvitationProfileDTO): Invitation {
   return {
     id: dto.token,
     email: dto.email,
-    department: dto.department ? toDepartment(dto.department) : null,
+    departments: (dto.departments ?? []).map(toDepartment),
     roleIds: dto.role_ids,
     status: INVITATION_STATUS[dto.status] ?? 'revoked',
     expiresAt: dto.expires_at,

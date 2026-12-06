@@ -33,7 +33,7 @@ export function UsersPage() {
   const visible =
     organizationFilter === ALL_ORGANIZATIONS
       ? all
-      : all.filter((m) => m.isSuperUser || m.department?.organizationId === organizationFilter)
+      : all.filter((m) => m.isSuperUser || m.departments.some((d) => d.organizationId === organizationFilter))
 
   const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? '…'
 
@@ -61,12 +61,12 @@ export function UsersPage() {
       id: 'placement',
       header: 'Works in',
       accessor: (m) =>
-        m.isSuperUser && !m.department ? (
+        m.isSuperUser && m.departments.length === 0 ? (
           <span className="text-xs text-muted-foreground">All organizations</span>
         ) : (
-          <PlacementLabel department={m.department} organizations={organizations} locations={locations} />
+          <PlacementLabel departments={m.departments} organizations={organizations} locations={locations} />
         ),
-      sortValue: (m) => m.department?.name ?? '',
+      sortValue: (m) => m.departments[0]?.name ?? '',
     },
     {
       id: 'roles',
@@ -130,7 +130,7 @@ export function UsersPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="User Administration"
-        description="Invite people, place them in a department, and decide what each of them can access."
+        description="Invite people, place them in their departments, and decide what each of them can access."
         actions={
           <Button size="sm" onClick={() => setInviting(true)}>
             <MailPlus />
