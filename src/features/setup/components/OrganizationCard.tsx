@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { INDUSTRY_TYPES } from '@/features/auth/types'
 import { Can } from '@/features/rbac/components/Can'
 import { camelFormErrorsOf } from '@/lib/api'
+import { DEFAULT_TIME_ZONE, TIME_ZONES } from '@/lib/timeZones'
 import { useCreateOrganization, useUpdateOrganization } from '../hooks/useSetup'
 import { useEditableForm } from '../hooks/useEditableForm'
 import { BASE_CURRENCIES, type Organization, type OrganizationProfile, type SetupFieldDef } from '../types'
@@ -15,7 +16,7 @@ const PROFILE_FIELDS: SetupFieldDef<OrganizationProfile>[] = [
   { kind: 'select', key: 'industry', label: 'Industry', options: INDUSTRY_TYPES.map((type) => ({ value: type, label: type })) },
   { kind: 'dateRange', key: 'fiscalYearStart', endKey: 'fiscalYearEnd', label: 'Fiscal Year' },
   { kind: 'select', key: 'baseCurrency', label: 'Base Currency', options: BASE_CURRENCIES.map((c) => ({ value: c.code, label: c.label })) },
-  { key: 'timeZone', label: 'Time Zone' },
+  { kind: 'searchSelect', key: 'timeZone', label: 'Time Zone', options: TIME_ZONES, searchPlaceholder: 'Search time zones…' },
 ]
 
 const year = new Date().getFullYear()
@@ -28,7 +29,7 @@ const NEW_ORGANIZATION: OrganizationProfile = {
   fiscalYearStart: `${year}-01-01`,
   fiscalYearEnd: `${year}-12-31`,
   baseCurrency: 'USD',
-  timeZone: 'Asia/Karachi (PKT)',
+  timeZone: DEFAULT_TIME_ZONE,
 }
 
 interface OrganizationCardProps {

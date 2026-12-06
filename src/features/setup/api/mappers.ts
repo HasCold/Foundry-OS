@@ -50,9 +50,7 @@ export function fromOrganizationProfile(p: OrganizationProfile) {
 
 export function toBusinessDetails(dto: BusinessDetailsDTO): BusinessDetails {
   return {
-    legalBusinessName: dto.legal_business_name,
-    businessType: dto.business_type,
-    registrationNumber: dto.registration_number,
+    companyRegistrationNumber: dto.company_registration_number,
     taxIdentificationNumber: dto.tax_identification_number,
     salesTaxRegistrationNumber: dto.sales_tax_registration_number,
     businessEmail: dto.business_email,
@@ -63,9 +61,7 @@ export function toBusinessDetails(dto: BusinessDetailsDTO): BusinessDetails {
 
 export function fromBusinessDetails(d: BusinessDetails) {
   return {
-    legal_business_name: d.legalBusinessName,
-    business_type: d.businessType,
-    registration_number: d.registrationNumber,
+    company_registration_number: d.companyRegistrationNumber,
     tax_identification_number: d.taxIdentificationNumber,
     sales_tax_registration_number: d.salesTaxRegistrationNumber,
     business_email: d.businessEmail,

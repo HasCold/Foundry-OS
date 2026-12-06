@@ -13,9 +13,7 @@ export interface OrganizationProfileDTO {
 
 export interface BusinessDetailsDTO {
   organization_id: string
-  legal_business_name: string
-  business_type: string
-  registration_number: string
+  company_registration_number: string
   tax_identification_number: string
   sales_tax_registration_number: string
   business_email: string

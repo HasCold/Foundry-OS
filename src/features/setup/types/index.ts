@@ -42,9 +42,7 @@ export interface Organization extends OrganizationProfile {
 
 /** One organization's legal registration and contact info. Created blank alongside the organization. */
 export interface BusinessDetails {
-  legalBusinessName: string
-  businessType: string
-  registrationNumber: string
+  companyRegistrationNumber: string
   /** National Tax Number issued by FBR — the company's income-tax ID. */
   taxIdentificationNumber: string
   /** Sales Tax Registration Number — required on sales-tax invoices alongside the NTN. */
@@ -96,4 +94,5 @@ export interface DepartmentInput {
 export type SetupFieldDef<T> =
   | { kind?: 'text'; key: keyof T & string; label: string }
   | { kind: 'select'; key: keyof T & string; label: string; options: readonly { value: string; label: string }[] }
+  | { kind: 'searchSelect'; key: keyof T & string; label: string; options: readonly { value: string; label: string }[]; searchPlaceholder?: string }
   | { kind: 'dateRange'; key: keyof T & string; endKey: keyof T & string; label: string }

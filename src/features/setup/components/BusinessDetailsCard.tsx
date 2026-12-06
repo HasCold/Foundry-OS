@@ -9,9 +9,7 @@ import { SetupFieldGrid } from './SetupFieldGrid'
 import { EditActions } from './EditActions'
 
 const BUSINESS_FIELDS: SetupFieldDef<BusinessDetails>[] = [
-  { key: 'legalBusinessName', label: 'Legal Business Name' },
-  { key: 'businessType', label: 'Business Type' },
-  { key: 'registrationNumber', label: 'Registration Number' },
+  { key: 'companyRegistrationNumber', label: 'Company Registration No.' },
   { key: 'taxIdentificationNumber', label: 'NTN (Tax ID)' },
   { key: 'salesTaxRegistrationNumber', label: 'STRN (Sales Tax Registration No.)' },
   { key: 'businessEmail', label: 'Business Email' },
@@ -20,9 +18,7 @@ const BUSINESS_FIELDS: SetupFieldDef<BusinessDetails>[] = [
 ]
 
 const BLANK: BusinessDetails = {
-  legalBusinessName: '',
-  businessType: '',
-  registrationNumber: '',
+  companyRegistrationNumber: '',
   taxIdentificationNumber: '',
   salesTaxRegistrationNumber: '',
   businessEmail: '',

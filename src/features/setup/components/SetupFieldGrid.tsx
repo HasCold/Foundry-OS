@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { Input } from '@/components/ui/input'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { SetupFieldDef } from '../types'
 
@@ -40,6 +41,15 @@ export function SetupFieldGrid<T>({ fields, values, isEditing, onChange, errors 
                   ))}
                 </SelectContent>
               </Select>
+            ) : field.kind === 'searchSelect' ? (
+              <SearchableSelect
+                id={id}
+                value={value}
+                options={field.options}
+                onValueChange={(v) => onChange(field.key, v)}
+                disabled={!isEditing}
+                searchPlaceholder={field.searchPlaceholder}
+              />
             ) : field.kind === 'dateRange' ? (
               <DateRangeInput
                 id={id}
