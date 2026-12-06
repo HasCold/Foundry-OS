@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { formErrorsOf } from '@/lib/api'
+import { API_ERROR, formErrorsOf, hasErrorCode } from '@/lib/api'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useSignUp } from '../hooks/useAuth'
+import { useResendVerification, useSignUp } from '../hooks/useAuth'
 import { INDUSTRY_TYPES, type IndustryType } from '../types'
 import { AuthLayout } from './AuthLayout'
 import { AuthAlert, AuthField, AuthSubmit } from './AuthForm'
@@ -11,6 +11,7 @@ import { AuthAlert, AuthField, AuthSubmit } from './AuthForm'
 export function SignUpPage() {
   const navigate = useNavigate()
   const signUp = useSignUp()
+  const resend = useResendVerification()
 
   const [organizationName, setOrganizationName] = useState('')
   const [industry, setIndustry] = useState<IndustryType>(INDUSTRY_TYPES[0])
@@ -105,7 +106,34 @@ export function SignUpPage() {
           required
         />
 
-        {message && <AuthAlert>{message}</AuthAlert>}
+        {message && (
+          <AuthAlert>
+            {message}
+            {hasErrorCode(signUp.error, API_ERROR.emailPendingVerification) && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  disabled={resend.isPending}
+                  onClick={() =>
+                    resend.mutate(email, { onSettled: () => navigate(`/verify?email=${encodeURIComponent(email)}`) })
+                  }
+                  className="font-medium underline disabled:opacity-60"
+                >
+                  Verify it now
+                </button>
+              </>
+            )}
+            {hasErrorCode(signUp.error, API_ERROR.conflict) && (
+              <>
+                {' '}
+                <Link to="/login" state={{ email }} className="font-medium underline">
+                  Sign in
+                </Link>
+              </>
+            )}
+          </AuthAlert>
+        )}
 
         <AuthSubmit pending={signUp.isPending}>Create account</AuthSubmit>
 

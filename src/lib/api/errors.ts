@@ -15,6 +15,7 @@ export const API_ERROR = {
   companySuspended: 'error.company_suspended',
   emailNotVerified: 'error.email_not_verified',
   companyAccessDenied: 'error.company_access_denied',
+  emailPendingVerification: 'error.email_pending_verification',
   network: 'error.network',
 } as const
 
