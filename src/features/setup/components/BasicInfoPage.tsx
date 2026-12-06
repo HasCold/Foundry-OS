@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { usePermissions } from '@/features/rbac/hooks/usePermissions'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -17,7 +18,8 @@ const NEW_TAB = 'new'
  * up another one under the same account.
  */
 export function BasicInfoPage() {
-  const { data: organizations = [] } = useOrganizations()
+  const { data: organizations = [], isSuccess } = useOrganizations()
+  const { can } = usePermissions()
   const [selected, setSelected] = useState<string>(organizations[0]?.id ?? NEW_TAB)
   const [isCreating, setIsCreating] = useState(false)
 
@@ -32,6 +34,24 @@ export function BasicInfoPage() {
   const stopCreating = (nextTab: string | undefined) => {
     setIsCreating(false)
     setSelected(nextTab ?? organizations[0]?.id ?? NEW_TAB)
+  }
+
+  if (isSuccess && organizations.length === 0) {
+    return (
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          title="Set up your first organization"
+          description="An organization is a business your company runs. Add its basic details to get started; you can add locations, departments and more organizations afterwards."
+        />
+        {can('setup.companyProfile', 'write') ? (
+          <OrganizationCard organization={null} onCreated={setSelected} />
+        ) : (
+          <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            Your company hasn&apos;t been set up yet. Ask its owner to create the first organization.
+          </p>
+        )}
+      </div>
+    )
   }
 
   return (

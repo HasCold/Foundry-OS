@@ -12,7 +12,7 @@ import { ForgotPasswordPage } from '@/features/auth/components/ForgotPasswordPag
 import { ResetPasswordPage } from '@/features/auth/components/ResetPasswordPage'
 import { AccountStatusPage } from '@/features/auth/components/AccountStatusPage'
 import { AcceptInvitationPage } from '@/features/auth/components/AcceptInvitationPage'
-import { RequireOrganization } from '@/features/setup/components/RequireOrganization'
+import { OrganizationOnboarding } from '@/features/setup/components/OrganizationOnboarding'
 import { RequirePermission, RequireSuperUser } from '@/features/rbac/components/RequirePermission'
 import { ALL_PAGES } from '@/app/pages'
 
@@ -40,8 +40,7 @@ export default function App() {
             {/* Everything else requires a session. */}
             <Route element={<RequireAuth />}>
               <Route element={<AppLayout />}>
-                {/* A new company first creates its organization; until then every page is the onboarding form. */}
-                <Route element={<RequireOrganization />}>
+                <Route element={<OrganizationOnboarding />}>
                   {ALL_PAGES.map((page) => (
                     <Route
                       key={page.path}
