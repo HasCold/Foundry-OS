@@ -17,9 +17,16 @@ export function SignUpPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+
+  const passwordsMatch = password === confirmPassword
+  const showMismatch = !passwordsMatch && (submitted || confirmPassword.length >= password.length)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitted(true)
+    if (!passwordsMatch) return
     signUp.mutate(
       { organizationName, industry, fullName, email, password },
       { onSuccess: (res) => navigate(`/verify?email=${encodeURIComponent(res.verification_sent_to)}`) },
@@ -84,6 +91,17 @@ export function SignUpPage() {
           onChange={(e) => setPassword(e.target.value)}
           placeholder="At least 8 characters, a letter and a number"
           error={fields.password}
+          required
+        />
+        <AuthField
+          label="Confirm password"
+          name="confirm_password"
+          type="password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Type the password again"
+          error={showMismatch ? "passwords don't match" : undefined}
           required
         />
 

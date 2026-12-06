@@ -1,5 +1,5 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,8 +16,10 @@ interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   aside?: ReactNode
 }
 
-export function AuthField({ label, error, aside, id, className, ...input }: AuthFieldProps) {
+export function AuthField({ label, error, aside, id, className, type, ...input }: AuthFieldProps) {
   const fieldId = id ?? input.name
+  const isPassword = type === 'password'
+  const [visible, setVisible] = useState(false)
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
@@ -26,16 +28,31 @@ export function AuthField({ label, error, aside, id, className, ...input }: Auth
         </Label>
         {aside}
       </div>
-      <Input
-        id={fieldId}
-        aria-invalid={Boolean(error)}
-        className={cn(
-          'border-slate-700 bg-slate-800 text-white placeholder:text-slate-500',
-          error && 'border-red-500/70',
-          className,
+      <div className="relative">
+        <Input
+          id={fieldId}
+          type={isPassword && visible ? 'text' : type}
+          aria-invalid={Boolean(error)}
+          className={cn(
+            'border-slate-700 bg-slate-800 text-white placeholder:text-slate-500',
+            isPassword && 'pr-10',
+            error && 'border-red-500/70',
+            className,
+          )}
+          {...input}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setVisible((v) => !v)}
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-pressed={visible}
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-200 focus-visible:text-slate-200 focus-visible:outline-none"
+          >
+            {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
         )}
-        {...input}
-      />
+      </div>
       {error && <p className="text-xs text-red-400">{capitalize(error)}</p>}
     </div>
   )
