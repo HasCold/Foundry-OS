@@ -4,11 +4,10 @@ import { useProcurementStore, type ReceiptLineInput } from '../store/procurement
 import { authorize } from '@/features/rbac/api/authorize'
 
 export const procurementApi = {
-  fetchPOs: () => mockNetwork(() => useProcurementStore.getState().purchaseOrders),
 
   approveSuggested: (suggested: PurchaseOrder) =>
     mockNetwork(() => {
-      authorize('procurement', 'approve')
+      authorize('procurement', 'write')
       useProcurementStore.getState().approveSuggested(suggested)
       return true
     }),
@@ -16,7 +15,7 @@ export const procurementApi = {
   advanceStatus: (args: { poId: string; status: PurchaseOrderStatus }) =>
     mockNetwork(() => {
       // Moving a draft to "approved" is a sign-off; every other step is routine data entry.
-      authorize('procurement', args.status === 'approved' ? 'approve' : 'write')
+      authorize('procurement', 'write')
       useProcurementStore.getState().advanceStatus(args.poId, args.status)
       return true
     }),

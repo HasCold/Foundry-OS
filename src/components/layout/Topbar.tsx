@@ -1,8 +1,6 @@
-import { Bell, Coins, LogOut, Moon, Search, Sun } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { Bell, Coins, LogOut, Moon, Sun } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useThemeStore } from '@/store/themeStore'
-import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useSession, useSignOut } from '@/features/auth/hooks/useAuth'
 import { useCurrency } from '@/features/finance/hooks/useCurrency'
 import type { CurrencyCode } from '@/types'
 
@@ -28,21 +26,17 @@ function initialsOf(name: string): string {
 
 export function Topbar() {
   const { theme, toggleTheme } = useThemeStore()
-  const { currentUser, logout } = useAuth()
+  const { user, company } = useSession()
+  const signOut = useSignOut()
   const { activeCurrency, setActiveCurrency } = useCurrency()
 
-  const displayName = currentUser?.fullName ?? 'Operations Admin'
-  const displayOrg = currentUser?.organizationName ?? 'Global Access'
+  const displayName = user?.fullName ?? ''
+  const displayOrg = company?.name ?? ''
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-5">
       <div className="flex items-center gap-3">
         <span className="hidden text-sm font-bold tracking-tight text-foreground md:inline">FoundryOS</span>
-        <Separator orientation="vertical" className="hidden h-5 md:block" />
-        <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search orders, SKUs, purchase orders…" className="pl-8" />
-        </div>
       </div>
       <div className="flex items-center gap-3">
         <DropdownMenu>
@@ -67,7 +61,7 @@ export function Topbar() {
         <Button size="icon" variant="ghost" onClick={toggleTheme} aria-label="Toggle theme" title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
-        <Button size="icon" variant="ghost" className="relative">
+        <Button size="icon" variant="ghost" className="relative" aria-label="Notifications" title="Notifications">
           <Bell className="h-4 w-4" />
           <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
         </Button>
@@ -87,10 +81,10 @@ export function Topbar() {
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel>
               Signed in as {displayName}
-              {currentUser?.isSuperUser && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Super User · full access</span>}
+              {company?.isSuperUser && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Super User · full access</span>}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem onClick={() => signOut.mutate()} disabled={signOut.isPending} className="text-destructive focus:text-destructive">
               <LogOut className="h-4 w-4" />
               Log out
             </DropdownMenuItem>

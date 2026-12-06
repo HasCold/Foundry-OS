@@ -1,61 +1,41 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../hooks/useAuth'
+import { Link, useNavigate } from 'react-router-dom'
+import { formErrorsOf } from '@/lib/api'
+import { useForgotPassword } from '../hooks/useAuth'
 import { AuthLayout } from './AuthLayout'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
-import { CheckCircle2, Loader2 } from 'lucide-react'
+import { AuthAlert, AuthField, AuthSubmit } from './AuthForm'
 
 export function ForgotPasswordPage() {
-  const { requestPasswordReset, isRequestingReset } = useAuth()
+  const navigate = useNavigate()
+  const forgot = useForgotPassword()
   const [email, setEmail] = useState('')
-  const [submitted, setSubmitted] = useState(false)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    requestPasswordReset(email, () => setSubmitted(true))
+    // The API answers the same whether or not the account exists, so the
+    // next screen never reveals which emails are registered.
+    forgot.mutate(email, { onSuccess: () => navigate(`/reset-password?email=${encodeURIComponent(email)}`) })
   }
 
-  if (submitted) {
-    return (
-      <AuthLayout title="Check your email" description="We've simulated sending password reset instructions.">
-        <div className="flex flex-col items-center gap-3 py-2 text-center">
-          <CheckCircle2 className="h-10 w-10 text-emerald-400" />
-          <p className="text-sm text-slate-300">
-            If an account exists for <span className="font-medium text-white">{email}</span>, reset instructions have been "sent". In this
-            in-memory demo, no real email goes out — just head back and sign in.
-          </p>
-          <Button asChild className="mt-2 w-full bg-blue-600 hover:bg-blue-500">
-            <Link to="/login">Back to sign in</Link>
-          </Button>
-        </div>
-      </AuthLayout>
-    )
-  }
-
+  const { fields, message } = formErrorsOf(forgot.error)
   return (
-    <AuthLayout title="Reset your password" description="Enter your account email and we'll simulate sending reset instructions.">
+    <AuthLayout title="Reset your password" description="Enter your account email and we'll send you a code to set a new password.">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label className="text-slate-300">Email</Label>
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@foundryos.dev"
-            required
-            className="border-slate-700 bg-slate-800 text-white placeholder:text-slate-500"
-          />
-        </div>
-
-        <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-500" disabled={isRequestingReset}>
-          {isRequestingReset && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Send reset instructions
-        </Button>
-
-        <p className="text-center text-sm text-slate-400">
-          <Link to="/login" className="font-medium text-blue-400 hover:text-blue-300">
+        <AuthField
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@company.com"
+          error={fields.email}
+          required
+        />
+        {message && <AuthAlert>{message}</AuthAlert>}
+        <AuthSubmit pending={forgot.isPending}>Send code</AuthSubmit>
+        <p className="text-center text-sm">
+          <Link to="/login" className="text-slate-400 hover:text-slate-200">
             Back to sign in
           </Link>
         </p>

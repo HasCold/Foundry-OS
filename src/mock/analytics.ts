@@ -1,7 +1,8 @@
 import type { FinancialVarianceRecord, OeeRecord, ProductionLine, ScrapRecord, YieldRecord, DefectType, ProductCategory } from '@/types'
 
 const LINES: ProductionLine[] = ['Line A – Assembly', 'Line B – Machining', 'Line C – Fabrication', 'Line D – Packaging']
-const MONTHS = ['Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026']
+export const MONTHS = ['Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026']
+export const CURRENT_MONTH = MONTHS[MONTHS.length - 1]
 const DEFECT_TYPES: DefectType[] = [
   'Dimensional Non-Conformance',
   'Surface Finish Defect',

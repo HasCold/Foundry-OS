@@ -11,7 +11,7 @@ interface AssignmentChecklistProps {
   emptyMessage: string
 }
 
-/** A labelled multi-select of roles or groups, with each option's description underneath its name. */
+/** A labelled multi-select of roles, with each option's description underneath its name. */
 export function AssignmentChecklist({ label, hint, items, selectedIds, onChange, emptyMessage }: AssignmentChecklistProps) {
   const toggle = (id: string, checked: boolean) => onChange(checked ? [...selectedIds, id] : selectedIds.filter((s) => s !== id))
 

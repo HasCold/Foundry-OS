@@ -12,5 +12,5 @@ export function RequirePermission({ resource }: { resource: ResourceKey }) {
 /** Route gate for access management, which only the organization's super user may open. */
 export function RequireSuperUser() {
   const { isSuperUser } = usePermissions()
-  return isSuperUser ? <Outlet /> : <AccessDenied message="Only the organization super user can manage users, groups and roles." />
+  return isSuperUser ? <Outlet /> : <AccessDenied message="Only the organization super user can manage users and roles." />
 }

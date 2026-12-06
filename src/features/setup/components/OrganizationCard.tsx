@@ -1,11 +1,10 @@
-import { useState } from 'react'
-import { Building, Trash2 } from 'lucide-react'
-import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { Building } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { INDUSTRY_TYPES } from '@/features/auth/types'
 import { Can } from '@/features/rbac/components/Can'
-import { useSetup } from '../hooks/useSetup'
+import { formErrorsOf } from '@/lib/api'
+import { DEFAULT_TIME_ZONE, TIME_ZONES } from '@/lib/timeZones'
+import { useCreateOrganization, useUpdateOrganization } from '../hooks/useSetup'
 import { useEditableForm } from '../hooks/useEditableForm'
 import { BASE_CURRENCIES, type Organization, type OrganizationProfile, type SetupFieldDef } from '../types'
 import { SetupFieldGrid } from './SetupFieldGrid'
@@ -17,7 +16,7 @@ const PROFILE_FIELDS: SetupFieldDef<OrganizationProfile>[] = [
   { kind: 'select', key: 'industry', label: 'Industry', options: INDUSTRY_TYPES.map((type) => ({ value: type, label: type })) },
   { kind: 'dateRange', key: 'fiscalYearStart', endKey: 'fiscalYearEnd', label: 'Fiscal Year' },
   { kind: 'select', key: 'baseCurrency', label: 'Base Currency', options: BASE_CURRENCIES.map((c) => ({ value: c.code, label: c.label })) },
-  { key: 'timeZone', label: 'Time Zone' },
+  { kind: 'searchSelect', key: 'timeZone', label: 'Time Zone', options: TIME_ZONES, searchPlaceholder: 'Search time zones…' },
 ]
 
 const year = new Date().getFullYear()
@@ -30,32 +29,42 @@ const NEW_ORGANIZATION: OrganizationProfile = {
   fiscalYearStart: `${year}-01-01`,
   fiscalYearEnd: `${year}-12-31`,
   baseCurrency: 'USD',
-  timeZone: 'Asia/Karachi (PKT)',
+  timeZone: DEFAULT_TIME_ZONE,
 }
 
 interface OrganizationCardProps {
   /** `null` renders the create form for a new organization. */
   organization: Organization | null
-  canRemove: boolean
-  onCreated: (organizationId: string) => void
-  onCancelCreate: () => void
-  onRemoved: () => void
+  onCreated?: (organizationId: string) => void
+  /** Omit when creating can't be cancelled (the first organization, at onboarding). */
+  onCancelCreate?: () => void
 }
 
-/** One organization's profile, with its own Edit / Save and (for existing ones) Remove. */
-export function OrganizationCard({ organization, canRemove, onCreated, onCancelCreate, onRemoved }: OrganizationCardProps) {
-  const { addOrganization, updateOrganization, removeOrganization, isSavingOrganization, isRemovingOrganization } = useSetup()
+/**
+ * One organization's profile with its own Edit / Save. Organizations can't be
+ * deleted: members are placed in their departments.
+ */
+export function OrganizationCard({ organization, onCreated, onCancelCreate }: OrganizationCardProps) {
+  const create = useCreateOrganization()
+  const update = useUpdateOrganization()
   const isNew = organization === null
   const saved: OrganizationProfile = organization ?? NEW_ORGANIZATION
   const form = useEditableForm(saved, { startInEditMode: isNew })
-  const [confirmingRemove, setConfirmingRemove] = useState(false)
 
   // ISO yyyy-MM-dd strings compare correctly as plain strings.
   const { name, code, fiscalYearStart, fiscalYearEnd } = form.values
   const isValid = Boolean(name.trim() && code.trim() && fiscalYearStart && fiscalYearEnd) && fiscalYearStart < fiscalYearEnd
 
   const save = () =>
-    isNew ? addOrganization(form.values, onCreated) : updateOrganization(organization.id, form.values, form.cancelEditing)
+    isNew
+      ? create.mutate(form.values, { onSuccess: (created) => onCreated?.(created.id) })
+      : update.mutate({ organizationId: organization.id, profile: form.values }, { onSuccess: form.cancelEditing })
+  const cancel = () => {
+    update.reset()
+    form.cancelEditing()
+  }
+
+  const { fields, message } = formErrorsOf(isNew ? create.error : update.error)
 
   return (
     <Card>
@@ -67,51 +76,35 @@ export function OrganizationCard({ organization, canRemove, onCreated, onCancelC
           <div>
             <CardTitle>{isNew ? 'New Organization' : 'Organization Information'}</CardTitle>
             <CardDescription className="mt-1">
-              {isNew ? 'Set up another business under this company. You can add its locations once it is saved.' : 'General settings and preferences for this organization.'}
+              {isNew ? 'Set up a business under this company. You can add its locations once it is saved.' : 'General settings and preferences for this organization.'}
             </CardDescription>
           </div>
         </div>
         <Can resource="setup.companyProfile" action="write">
           <div className="flex shrink-0 items-center gap-2">
-            {!isNew && !form.isEditing && canRemove && (
-              <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirmingRemove(true)}>
-                <Trash2 />
-                Remove
-              </Button>
-            )}
             <EditActions
               isEditing={form.isEditing}
               // A new organization only needs to be valid; an existing one also needs a change to save.
-              isDirty={isValid && (isNew || form.isDirty)}
-              isSaving={isSavingOrganization}
+              canSave={isValid && (isNew || form.isDirty)}
+              isSaving={create.isPending || update.isPending}
               onEdit={form.startEditing}
-              onCancel={isNew ? onCancelCreate : form.cancelEditing}
+              onCancel={isNew ? onCancelCreate : cancel}
               onSave={save}
             />
           </div>
         </Can>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="space-y-4">
+        {message && <p className="text-sm text-destructive">{message}</p>}
         <SetupFieldGrid
           fields={PROFILE_FIELDS}
           values={form.values}
           isEditing={form.isEditing}
           onChange={(key, value) => form.setField(key, value as OrganizationProfile[typeof key])}
+          errors={form.isEditing ? fields : undefined}
         />
       </CardContent>
-
-      {organization && (
-        <ConfirmDialog
-          open={confirmingRemove}
-          title={`Remove "${organization.name}"?`}
-          description="The organization and all of its locations will be removed. Organizations that still have users based at them can't be removed."
-          confirmLabel="Remove organization"
-          isPending={isRemovingOrganization}
-          onClose={() => setConfirmingRemove(false)}
-          onConfirm={() => removeOrganization(organization.id, onRemoved)}
-        />
-      )}
     </Card>
   )
 }

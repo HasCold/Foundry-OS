@@ -1,50 +1,80 @@
 import { useMutation } from '@tanstack/react-query'
-import type { LoginInput, SignUpInput } from '../types'
-import { useAuthStore } from '../store/authStore'
+import { SHOW_ERRORS_INLINE } from '@/lib/queryClient'
 import { authApi } from '../api/authApi'
-import { toast } from '@/components/ui/toast-store'
+import { signOut, startSession } from '../session'
+import { useSessionStore } from '../store/sessionStore'
+import type { AcceptInvitationInput, LoginInput, LoginResult, SignUpInput } from '../types'
+
+/** The signed-in session (null when signed out) and its status. */
+export function useSession() {
+  const status = useSessionStore((s) => s.status)
+  const session = useSessionStore((s) => s.session)
+  const block = useSessionStore((s) => s.block)
+  return { status, session, block, user: session?.user ?? null, company: session?.company ?? null }
+}
+
+
+export function useLogin() {
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: async (input: LoginInput): Promise<LoginResult> => {
+      const answer = await authApi.login(input)
+      if (answer.kind === 'select-company') return answer
+      await startSession(answer.session)
+      return { kind: 'signed-in' }
+    },
+  })
+}
+
+export function useSelectCompany() {
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: async ({ ticket, companyId }: { ticket: string; companyId: string }) => {
+      await startSession(await authApi.selectCompany(ticket, companyId))
+    },
+  })
+}
+
+export function useSignUp() {
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: (input: SignUpInput) => authApi.signUp(input) })
+}
+
+export function useVerifyEmail() {
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: ({ email, code }: { email: string; code: string }) => authApi.verifyEmail(email, code) })
+}
+
+export function useResendVerification() {
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: (email: string) => authApi.resendVerification(email) })
+}
+
+export function useForgotPassword() {
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: (email: string) => authApi.forgotPassword(email) })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: ({ email, code, newPassword }: { email: string; code: string; newPassword: string }) =>
+      authApi.resetPassword(email, code, newPassword),
+  })
+}
 
 /**
- * The single entry point components use to read session state and drive the
- * auth flow. Every mutation below wraps a store action in the same
- * mockNetwork/react-query pattern the rest of the app uses, so sign-up,
- * verification, and login all exhibit real pending/error UX even though
- * nothing here talks to a server.
+ * Accepting signs out whoever is signed in on this browser (the refresh
+ * cookie is shared by every tab), so the invited person signs in next
+ * instead of landing in someone else's session.
  */
-export function useAuth() {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const currentUser = useAuthStore((s) => s.currentUser)
-  const pendingSignUpEmail = useAuthStore((s) => s.pendingSignUp?.email ?? null)
-  const logout = useAuthStore((s) => s.logout)
-
-  const signUpMutation = useMutation({ mutationFn: authApi.signUp })
-  const verifyMutation = useMutation({ mutationFn: authApi.verifyEmail })
-  const loginMutation = useMutation({ mutationFn: authApi.login })
-  const resetMutation = useMutation({ mutationFn: authApi.requestPasswordReset })
-
-  return {
-    isAuthenticated,
-    currentUser,
-    pendingSignUpEmail,
-    logout: () => {
-      logout()
-      toast({ title: 'Signed out', description: 'Your session has been cleared.' })
+export function useAcceptInvitation() {
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: async (input: AcceptInvitationInput) => {
+      const res = await authApi.acceptInvitation(input)
+      if (useSessionStore.getState().status === 'signed-in') await signOut()
+      return res
     },
+  })
+}
 
-    signUp: (input: SignUpInput, onDone: () => void) => signUpMutation.mutate(input, { onSuccess: onDone }),
-    isSigningUp: signUpMutation.isPending,
-
-    // verifyEmail/login return { ok, error } instead of throwing, since a
-    // "wrong code" or "no match" is an expected outcome, not a network fault.
-    verifyEmail: (code: string, onDone: (result: { ok: boolean; error?: string }) => void) =>
-      verifyMutation.mutate(code, { onSuccess: onDone }),
-    isVerifying: verifyMutation.isPending,
-
-    login: (input: LoginInput, onDone: (result: { ok: boolean; error?: string }) => void) =>
-      loginMutation.mutate(input, { onSuccess: onDone }),
-    isLoggingIn: loginMutation.isPending,
-
-    requestPasswordReset: (email: string, onDone: () => void) => resetMutation.mutate(email, { onSuccess: onDone }),
-    isRequestingReset: resetMutation.isPending,
-  }
+export function useSignOut() {
+  return useMutation({ mutationFn: signOut })
 }

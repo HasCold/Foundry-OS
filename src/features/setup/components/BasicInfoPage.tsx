@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { usePermissions } from '@/features/rbac/hooks/usePermissions'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Can } from '@/features/rbac/components/Can'
-import { useSetup } from '../hooks/useSetup'
+import { useOrganizations } from '../hooks/useSetup'
 import { OrganizationCard } from './OrganizationCard'
 import { LocationsCard } from './LocationsCard'
 
@@ -17,11 +18,12 @@ const NEW_TAB = 'new'
  * up another one under the same account.
  */
 export function BasicInfoPage() {
-  const { organizations } = useSetup()
+  const { data: organizations = [], isSuccess } = useOrganizations()
+  const { can } = usePermissions()
   const [selected, setSelected] = useState<string>(organizations[0]?.id ?? NEW_TAB)
   const [isCreating, setIsCreating] = useState(false)
 
-  // Fall back to the first organization if the selected one was just removed.
+  // Before the list loads, or for an id no longer listed, show the first organization.
   const isSelectionValid = (selected === NEW_TAB && isCreating) || organizations.some((o) => o.id === selected)
   const activeTab = isSelectionValid ? selected : organizations[0]?.id
 
@@ -32,6 +34,24 @@ export function BasicInfoPage() {
   const stopCreating = (nextTab: string | undefined) => {
     setIsCreating(false)
     setSelected(nextTab ?? organizations[0]?.id ?? NEW_TAB)
+  }
+
+  if (isSuccess && organizations.length === 0) {
+    return (
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          title="Set up your first organization"
+          description="An organization is a business your company runs. Add its basic details to get started; you can add locations, departments and more organizations afterwards."
+        />
+        {can('setup.companyProfile', 'write') ? (
+          <OrganizationCard organization={null} onCreated={setSelected} />
+        ) : (
+          <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            Your company hasn&apos;t been set up yet. Ask its owner to create the first organization.
+          </p>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -61,13 +81,7 @@ export function BasicInfoPage() {
 
         {organizations.map((o) => (
           <TabsContent key={o.id} value={o.id} className="flex flex-col gap-5">
-            <OrganizationCard
-              organization={o}
-              canRemove={organizations.length > 1}
-              onCreated={() => {}}
-              onCancelCreate={() => {}}
-              onRemoved={() => setSelected(organizations.find((other) => other.id !== o.id)?.id ?? NEW_TAB)}
-            />
+            <OrganizationCard organization={o} />
             <LocationsCard organizationId={o.id} />
           </TabsContent>
         ))}
@@ -76,10 +90,8 @@ export function BasicInfoPage() {
           <TabsContent value={NEW_TAB}>
             <OrganizationCard
               organization={null}
-              canRemove={false}
               onCreated={(organizationId) => stopCreating(organizationId)}
               onCancelCreate={() => stopCreating(undefined)}
-              onRemoved={() => {}}
             />
           </TabsContent>
         )}

@@ -1,19 +1,88 @@
-import type { LoginInput, SignUpInput } from '../types'
-import { mockNetwork } from '@/lib/mock-async'
-import { useAuthStore } from '../store/authStore'
+import { api, type MessageResponse } from '@/lib/api'
+import type { SignedInSession } from '../store/sessionStore'
+import type { AcceptInvitationInput, CompanyProfile, InvitationPreview, LoginInput, SignUpInput, VerifyEmailNext } from '../types'
+import type {
+  LoginResponseDTO,
+  LookupInvitationResponseDTO,
+  MeResponseDTO,
+  SessionDTO,
+  SignUpResponseDTO,
+  VerifyEmailResponseDTO,
+} from './dto'
+import { toCompanyProfile, toUserProfile } from './mappers'
+
+/** A correct password either opens a session or asks which company to enter. */
+export type LoginAnswer =
+  | { kind: 'session'; session: SessionDTO }
+  | { kind: 'select-company'; ticket: string; companies: CompanyProfile[] }
+
+/** The public endpoints don't carry a session: `auth: false`. */
+const PUBLIC = { auth: false } as const
 
 export const authApi = {
   signUp: (input: SignUpInput) =>
-    mockNetwork(() => {
-      useAuthStore.getState().beginSignUp(input)
-      return true
-    }),
+    api.post<SignUpResponseDTO>(
+      '/auth/signup',
+      {
+        organization_name: input.organizationName,
+        industry: input.industry,
+        full_name: input.fullName,
+        email: input.email,
+        password: input.password,
+      },
+      PUBLIC,
+    ),
 
-  verifyEmail: (code: string) => mockNetwork(() => useAuthStore.getState().verifyEmail(code)),
+  verifyEmail: async (email: string, code: string): Promise<VerifyEmailNext> => {
+    const res = await api.post<VerifyEmailResponseDTO>('/auth/verify-email', { email, code }, PUBLIC)
+    return res.next === 'await_approval' ? 'await-approval' : 'login'
+  },
 
-  login: (input: LoginInput) => mockNetwork(() => useAuthStore.getState().login(input)),
+  resendVerification: (email: string) => api.post<MessageResponse>('/auth/verify-email/resend', { email }, PUBLIC),
 
-  // No account state actually changes here — this simulates the "email sent,
-  // link clicked, password reset" round-trip purely as a UI transition.
-  requestPasswordReset: (_email: string) => mockNetwork(() => true, { delay: 500 }),
+  login: async (input: LoginInput): Promise<LoginAnswer> => {
+    const res = await api.post<LoginResponseDTO>('/auth/login', input, PUBLIC)
+    if (res.next === 'session' && res.session) return { kind: 'session', session: res.session }
+    const selection = res.company_selection
+    if (!selection) throw new Error('The sign-in answer had neither a session nor a company choice.')
+    return { kind: 'select-company', ticket: selection.selection_ticket, companies: selection.companies.map(toCompanyProfile) }
+  },
+
+  selectCompany: (ticket: string, companyId: string) =>
+    api.post<SessionDTO>('/auth/login/select-company', { selection_ticket: ticket, company_id: companyId }, PUBLIC),
+
+  /** Ends the session server-side (the refresh cookie travels with it). */
+  logout: () => api.post<MessageResponse>('/auth/logout', undefined, PUBLIC),
+
+  me: async (): Promise<SignedInSession> => {
+    const me = await api.get<MeResponseDTO>('/auth/me')
+    return {
+      user: toUserProfile(me.user),
+      company: toCompanyProfile(me.company),
+      companies: me.companies.map(toCompanyProfile),
+      permissions: new Set(me.permissions),
+    }
+  },
+
+  forgotPassword: (email: string) => api.post<MessageResponse>('/auth/password/forgot', { email }, PUBLIC),
+
+  resetPassword: (email: string, code: string, newPassword: string) =>
+    api.post<MessageResponse>('/auth/password/reset', { email, code, new_password: newPassword }, PUBLIC),
+
+  lookupInvitation: async (code: string): Promise<InvitationPreview> => {
+    const res = await api.post<LookupInvitationResponseDTO>('/auth/invitations/lookup', { code }, PUBLIC)
+    return {
+      email: res.email,
+      companyName: res.company_name,
+      invitedByName: res.invited_by_name,
+      hasAccount: res.has_account,
+    }
+  },
+
+  acceptInvitation: (input: AcceptInvitationInput) =>
+    api.post<MessageResponse>(
+      '/auth/invitations/accept',
+      { code: input.code, password: input.password, full_name: input.fullName ?? '' },
+      PUBLIC,
+    ),
 }

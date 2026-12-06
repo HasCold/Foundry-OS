@@ -1,83 +1,154 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../hooks/useAuth'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Building2, ChevronRight } from 'lucide-react'
+import { API_ERROR, formErrorsOf, hasErrorCode } from '@/lib/api'
+import { blockOf } from '../session'
+import { useLogin, useSelectCompany } from '../hooks/useAuth'
+import type { CompanyProfile } from '../types'
 import { AuthLayout } from './AuthLayout'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
-import { Loader2 } from 'lucide-react'
+import { AuthAlert, AuthField, AuthSubmit } from './AuthForm'
+
+/** What another screen can pass to the login page (verified email, reset password, …). */
+export interface LoginNotice {
+  notice?: string
+  email?: string
+  /** The page that sent a signed-out visitor here; reopened after signing in. */
+  from?: string
+}
+
+interface Selection {
+  ticket: string
+  companies: CompanyProfile[]
+}
 
 export function LoginPage() {
-  const { login, isLoggingIn } = useAuth()
   const navigate = useNavigate()
+  const { state } = useLocation() as { state: LoginNotice | null }
 
-  const [organizationName, setOrganizationName] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(state?.email ?? '')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [selection, setSelection] = useState<Selection | null>(null)
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    login({ organizationName, email, password }, (result) => {
-      if (result.ok) navigate('/', { replace: true })
-      else setError(result.error ?? 'Login failed.')
-    })
+  const login = useLogin()
+  const selectCompany = useSelectCompany()
+
+  // A company that can't be entered gets its own screen, not an error line.
+  const onFailure = (err: unknown) => {
+    const block = blockOf(err)
+    if (block) navigate('/account-status', { state: { block }, replace: true })
   }
 
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault()
+    login.mutate(
+      { email, password },
+      {
+        onSuccess: (result) => {
+          if (result.kind === 'signed-in') navigate('/', { replace: true })
+          else setSelection({ ticket: result.ticket, companies: result.companies })
+        },
+        onError: onFailure,
+      },
+    )
+  }
+
+  const pick = (company: CompanyProfile) => {
+    if (!selection) return
+    selectCompany.mutate(
+      { ticket: selection.ticket, companyId: company.id },
+      { onSuccess: () => navigate('/', { replace: true }), onError: onFailure },
+    )
+  }
+
+  if (selection) {
+    const { message } = formErrorsOf(selectCompany.error)
+    return (
+      <AuthLayout title="Choose a company" description="Your account belongs to several companies. Pick the one to work in.">
+        <div className="space-y-2">
+          {selection.companies.map((company) => (
+            <button
+              key={company.id}
+              type="button"
+              disabled={selectCompany.isPending}
+              onClick={() => pick(company)}
+              className="flex w-full items-center gap-3 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-3 text-left transition hover:border-blue-500 hover:bg-slate-800 disabled:opacity-60"
+            >
+              <Building2 className="h-5 w-5 shrink-0 text-blue-400" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-white">{company.name}</span>
+                <span className="block truncate text-xs text-slate-400">
+                  {company.industry}
+                  {company.isSuperUser && ' · Super user'}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 text-slate-500" />
+            </button>
+          ))}
+          {message && <AuthAlert>{message}</AuthAlert>}
+          <button
+            type="button"
+            onClick={() => {
+              setSelection(null)
+              setPassword('')
+            }}
+            className="w-full pt-2 text-center text-sm text-slate-400 hover:text-slate-200"
+          >
+            Use a different account
+          </button>
+        </div>
+      </AuthLayout>
+    )
+  }
+
+  const { fields, message } = formErrorsOf(login.error)
   return (
-    <AuthLayout title="Sign in to FoundryOS" description="Enter your organization credentials to access the shop floor.">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label className="text-slate-300">Organization name</Label>
-          <Input
-            value={organizationName}
-            onChange={(e) => setOrganizationName(e.target.value)}
-            placeholder="Northbridge Fabrication"
-            required
-            className="border-slate-700 bg-slate-800 text-white placeholder:text-slate-500"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-slate-300">Email</Label>
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@foundryos.dev"
-            required
-            className="border-slate-700 bg-slate-800 text-white placeholder:text-slate-500"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label className="text-slate-300">Password</Label>
+    <AuthLayout title="Sign in to FoundryOS" description="Enter your email and password to access the shop floor.">
+      <form onSubmit={handleLogin} className="space-y-4">
+        {state?.notice && !login.error && <AuthAlert tone="success">{state.notice}</AuthAlert>}
+
+        <AuthField
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@company.com"
+          error={fields.email}
+          required
+        />
+        <AuthField
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+          error={fields.password}
+          required
+          aside={
             <Link to="/forgot-password" className="text-xs font-medium text-blue-400 hover:text-blue-300">
               Forgot password?
             </Link>
-          </div>
-          <Input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            required
-            className="border-slate-700 bg-slate-800 text-white placeholder:text-slate-500"
-          />
-        </div>
+          }
+        />
 
-        {error && <p className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
+        {message && (
+          <AuthAlert>
+            {message}
+            {hasErrorCode(login.error, API_ERROR.emailNotVerified) && (
+              <>
+                {' '}
+                <Link to={`/verify?email=${encodeURIComponent(email)}`} className="font-medium underline">
+                  Verify it now
+                </Link>
+              </>
+            )}
+          </AuthAlert>
+        )}
 
-        <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-500" disabled={isLoggingIn}>
-          {isLoggingIn && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Sign in
-        </Button>
-
-        <p className="rounded-md border border-slate-800 bg-slate-800/50 px-3 py-2 text-xs text-slate-400">
-          Demo account — org <span className="text-slate-200">Northbridge Fabrication</span>, email{' '}
-          <span className="text-slate-200">admin@foundryos.dev</span>, password{' '}
-          <span className="text-slate-200">foundry123</span>.
-        </p>
+        <AuthSubmit pending={login.isPending}>Sign in</AuthSubmit>
 
         <p className="text-center text-sm text-slate-400">
           New to FoundryOS?{' '}

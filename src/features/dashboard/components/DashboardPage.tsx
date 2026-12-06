@@ -8,7 +8,7 @@ import { useSchedulerStore } from '@/features/scheduler/store/schedulerStore'
 import { useInventoryStore } from '@/features/inventory/store/inventoryStore'
 import { useQualityStore } from '@/features/quality/store/qualityStore'
 import { useProcurementStore } from '@/features/procurement/store/procurementStore'
-import { oeeRecords } from '@/mock/analytics'
+import { oeeRecords, CURRENT_MONTH } from '@/mock/analytics'
 import { formatDate } from '@/lib/utils'
 import { useCurrency } from '@/features/finance/hooks/useCurrency'
 
@@ -36,7 +36,7 @@ export function DashboardPage() {
   const pendingApprovalPOs = purchaseOrders.filter((p) => p.status === 'drafted')
   const inventoryValue = items.reduce((s, i) => s + i.onHand * i.unitCost, 0)
 
-  const recentOee = oeeRecords.filter((r) => r.date === 'Aug 2026')
+  const recentOee = oeeRecords.filter((r) => r.date === CURRENT_MONTH)
   const avgOee = recentOee.length ? Math.round(recentOee.reduce((s, r) => s + (r.availability * r.performance * r.quality) / 10000, 0) / recentOee.length) : 0
 
   return (

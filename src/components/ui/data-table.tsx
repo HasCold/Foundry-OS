@@ -101,7 +101,11 @@ export function DataTable<T>({
               />
               {query && (
                 <button
-                  onClick={() => setQuery('')}
+                  onClick={() => {
+                    setQuery('')
+                    setPage(0)
+                  }}
+                  aria-label="Clear search"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -119,10 +123,10 @@ export function DataTable<T>({
               {columns.map((col) => (
                 <TableHead
                   key={col.id}
-                  className={cn(col.headerClassName, col.sortValue && 'cursor-pointer select-none')}
-                  onClick={() => toggleSort(col)}
+                  className={col.headerClassName}
+                  aria-sort={sort?.columnId === col.id ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
-                  <span className="inline-flex items-center gap-1">
+                  <SortableHeader sortable={Boolean(col.sortValue)} onSort={() => toggleSort(col)}>
                     {col.header}
                     {col.sortValue &&
                       (sort?.columnId === col.id ? (
@@ -134,7 +138,7 @@ export function DataTable<T>({
                       ) : (
                         <ArrowUpDown className="h-3 w-3 opacity-30" />
                       ))}
-                  </span>
+                  </SortableHeader>
                 </TableHead>
               ))}
             </TableRow>
@@ -188,5 +192,14 @@ export function DataTable<T>({
         </div>
       )}
     </div>
+  )
+}
+
+function SortableHeader({ sortable, onSort, children }: { sortable: boolean; onSort: () => void; children: React.ReactNode }) {
+  if (!sortable) return <span className="inline-flex items-center gap-1">{children}</span>
+  return (
+    <button type="button" onClick={onSort} className="inline-flex select-none items-center gap-1 hover:text-foreground">
+      {children}
+    </button>
   )
 }

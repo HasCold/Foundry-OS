@@ -1,67 +1,58 @@
-import { mockNetwork } from '@/lib/mock-async'
-import type { BusinessDetails, LocationInput, OrganizationProfile } from '../types'
-import { useSetupStore } from '../store/setupStore'
-import { authorize } from '@/features/rbac/api/authorize'
-import { countUsersPlacedAt } from '@/features/rbac/store/rbacStore'
+import { api } from '@/lib/api'
+import type { BusinessDetails, DepartmentInput, LocationInput, OrganizationProfile } from '../types'
+import type { BusinessDetailsDTO, DepartmentProfileDTO, LocationProfileDTO, OrganizationProfileDTO } from './dto'
+import {
+  fromBusinessDetails,
+  fromLocationInput,
+  fromOrganizationProfile,
+  toBusinessDetails,
+  toDepartment,
+  toLocation,
+  toOrganization,
+} from './mappers'
 
-/**
- * Like a foreign-key check on the server: an organization or location that
- * users are still based at can't be deleted out from under them.
- */
-function assertNoUsersPlacedAt(target: { organizationId: string } | { locationId: string }, label: string) {
-  const count = countUsersPlacedAt(target)
-  if (count > 0) throw new Error(`${count} user(s) are still based at ${label}. Move them in User Administration first.`)
-}
+// Company setup. Access is enforced by the API (setup.companyProfile and
+// setup.businessDetails permissions); a refusal comes back as a 403.
 
-// Organizations and their locations make up the company profile, so they share its permission.
+const org = (organizationId: string) => `/organizations/${encodeURIComponent(organizationId)}`
+const loc = (organizationId: string, locationId: string) => `${org(organizationId)}/locations/${encodeURIComponent(locationId)}`
+
 export const setupApi = {
-  addOrganization: (profile: OrganizationProfile) =>
-    mockNetwork(() => {
-      authorize('setup.companyProfile', 'write')
-      return useSetupStore.getState().addOrganization(profile)
-    }),
+  listOrganizations: async () =>
+    (await api.get<{ organizations: OrganizationProfileDTO[] }>('/organizations')).organizations.map(toOrganization),
 
-  updateOrganization: (args: { organizationId: string; profile: OrganizationProfile }) =>
-    mockNetwork(() => {
-      authorize('setup.companyProfile', 'write')
-      useSetupStore.getState().updateOrganization(args.organizationId, args.profile)
-    }),
+  createOrganization: async (profile: OrganizationProfile) =>
+    toOrganization(await api.post<OrganizationProfileDTO>('/organizations', fromOrganizationProfile(profile))),
 
-  removeOrganization: (organizationId: string) =>
-    mockNetwork(() => {
-      authorize('setup.companyProfile', 'write')
-      assertNoUsersPlacedAt({ organizationId }, 'this organization')
-      useSetupStore.getState().removeOrganization(organizationId)
-    }),
+  updateOrganization: async (organizationId: string, profile: OrganizationProfile) =>
+    toOrganization(await api.put<OrganizationProfileDTO>(org(organizationId), fromOrganizationProfile(profile))),
 
-  updateBusinessDetails: (args: { organizationId: string; details: BusinessDetails }) =>
-    mockNetwork(() => {
-      authorize('setup.businessDetails', 'write')
-      useSetupStore.getState().updateBusinessDetails(args.organizationId, args.details)
-    }),
+  getBusinessDetails: async (organizationId: string) =>
+    toBusinessDetails(await api.get<BusinessDetailsDTO>(`${org(organizationId)}/business-details`)),
 
-  addLocation: (args: { organizationId: string; input: LocationInput }) =>
-    mockNetwork(() => {
-      authorize('setup.companyProfile', 'write')
-      useSetupStore.getState().addLocation(args.organizationId, args.input)
-    }),
+  updateBusinessDetails: async (organizationId: string, details: BusinessDetails) =>
+    toBusinessDetails(await api.put<BusinessDetailsDTO>(`${org(organizationId)}/business-details`, fromBusinessDetails(details))),
 
-  updateLocation: (args: { locationId: string; input: LocationInput }) =>
-    mockNetwork(() => {
-      authorize('setup.companyProfile', 'write')
-      useSetupStore.getState().updateLocation(args.locationId, args.input)
-    }),
+  listLocations: async (organizationId: string) =>
+    (await api.get<{ locations: LocationProfileDTO[] }>(`${org(organizationId)}/locations`)).locations.map(toLocation),
 
-  removeLocation: (locationId: string) =>
-    mockNetwork(() => {
-      authorize('setup.companyProfile', 'write')
-      assertNoUsersPlacedAt({ locationId }, 'this location')
-      useSetupStore.getState().removeLocation(locationId)
-    }),
+  createLocation: async (organizationId: string, input: LocationInput) =>
+    toLocation(await api.post<LocationProfileDTO>(`${org(organizationId)}/locations`, fromLocationInput(input))),
 
-  setPrimaryLocation: (locationId: string) =>
-    mockNetwork(() => {
-      authorize('setup.companyProfile', 'write')
-      useSetupStore.getState().setPrimaryLocation(locationId)
-    }),
+  updateLocation: async (organizationId: string, locationId: string, input: LocationInput) =>
+    toLocation(await api.put<LocationProfileDTO>(loc(organizationId, locationId), fromLocationInput(input))),
+
+  setPrimaryLocation: async (organizationId: string, locationId: string) =>
+    toLocation(await api.post<LocationProfileDTO>(`${loc(organizationId, locationId)}/primary`)),
+
+  listDepartments: async (organizationId: string, locationId: string) =>
+    (await api.get<{ departments: DepartmentProfileDTO[] }>(`${loc(organizationId, locationId)}/departments`)).departments.map(toDepartment),
+
+  createDepartment: async (organizationId: string, locationId: string, input: DepartmentInput) =>
+    toDepartment(await api.post<DepartmentProfileDTO>(`${loc(organizationId, locationId)}/departments`, input)),
+
+  updateDepartment: async (organizationId: string, locationId: string, departmentId: string, input: DepartmentInput) =>
+    toDepartment(
+      await api.put<DepartmentProfileDTO>(`${loc(organizationId, locationId)}/departments/${encodeURIComponent(departmentId)}`, input),
+    ),
 }

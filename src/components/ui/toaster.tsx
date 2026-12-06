@@ -36,7 +36,7 @@ export function Toaster() {
               <p className="font-medium leading-tight">{t.title}</p>
               {t.description && <p className="mt-0.5 text-xs text-muted-foreground">{t.description}</p>}
             </div>
-            <button onClick={() => dismiss(t.id)} className="text-muted-foreground hover:text-foreground">
+            <button onClick={() => dismiss(t.id)} aria-label="Dismiss notification" className="text-muted-foreground hover:text-foreground">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>

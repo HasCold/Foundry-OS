@@ -11,7 +11,7 @@ interface CanProps {
 }
 
 /** Renders its children only if the signed-in user holds `resource:action`. */
-export function Can({ resource, action = 'view', children, fallback = null }: CanProps) {
+export function Can({ resource, action = 'read', children, fallback = null }: CanProps) {
   const { can } = usePermissions()
   return <>{can(resource, action) ? children : fallback}</>
 }

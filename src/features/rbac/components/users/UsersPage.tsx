@@ -1,89 +1,84 @@
 import { useState } from 'react'
-import { Building, Crown, MapPin, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react'
+import { Crown, MailPlus, ShieldCheck, UserCheck, UserX } from 'lucide-react'
 import { PageHeader } from '@/components/shared/page-header'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { UserAccount } from '../../types'
-import { useAccessControl } from '../../hooks/useAccessControl'
-import { UserDialog } from './UserDialog'
+import { useLocationIndex, useOrganizations } from '@/features/setup/hooks/useSetup'
+import { useMembers, useRoles, useSetMemberStatus } from '../../hooks/useAccessControl'
+import type { Member } from '../../types'
+import { InvitationsCard } from './InvitationsCard'
+import { InviteDialog } from './InviteDialog'
+import { MemberAccessDialog } from './MemberAccessDialog'
+import { PlacementLabel } from './PlacementLabel'
 
 /** Organization filter value meaning "don't filter". */
 const ALL_ORGANIZATIONS = 'all'
 
 export function UsersPage() {
-  const { users, groups, roles, organizations, locations, createUser, setUserAssignment, setUserStatus, isSavingUser } = useAccessControl()
-  const [editing, setEditing] = useState<UserAccount | 'new' | null>(null)
+  const members = useMembers()
+  const { data: roles = [] } = useRoles()
+  const { data: organizations = [] } = useOrganizations()
+  const locations = useLocationIndex()
+  const setStatus = useSetMemberStatus()
+
+  const [managing, setManaging] = useState<Member | null>(null)
+  const [inviting, setInviting] = useState(false)
   const [organizationFilter, setOrganizationFilter] = useState(ALL_ORGANIZATIONS)
 
+  const all = members.data ?? []
   // The super user spans every organization, so they show under each filter.
-  const visibleUsers =
-    organizationFilter === ALL_ORGANIZATIONS ? users : users.filter((u) => u.isSuperUser || u.organizationId === organizationFilter)
+  const visible =
+    organizationFilter === ALL_ORGANIZATIONS
+      ? all
+      : all.filter((m) => m.isSuperUser || m.departments.some((d) => d.organizationId === organizationFilter))
 
-  const nameOf = (items: { id: string; name: string }[], id: string) => items.find((i) => i.id === id)?.name ?? 'Unknown'
+  const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? '…'
 
-  const columns: DataTableColumn<UserAccount>[] = [
+  const columns: DataTableColumn<Member>[] = [
     {
       id: 'name',
       header: 'User',
-      accessor: (u) => (
+      accessor: (m) => (
         <div>
           <p className="flex items-center gap-1.5 font-medium text-foreground">
-            {u.fullName}
-            {u.isSuperUser && (
+            {m.user.fullName}
+            {m.isSuperUser && (
               <Badge variant="warning">
                 <Crown className="h-3 w-3" />
                 Super User
               </Badge>
             )}
           </p>
-          <p className="text-xs text-muted-foreground">{u.email}</p>
+          <p className="text-xs text-muted-foreground">{m.user.email}</p>
         </div>
       ),
-      sortValue: (u) => u.fullName.toLowerCase(),
+      sortValue: (m) => m.user.fullName.toLowerCase(),
     },
     {
       id: 'placement',
-      header: 'Organization / Location',
-      accessor: (u) => {
-        if (u.isSuperUser) return <span className="text-xs text-muted-foreground">All organizations</span>
-        if (!u.organizationId) return <Badge variant="muted">Not assigned</Badge>
-        const location = locations.find((l) => l.id === u.locationId)
-        return (
-          <div className="space-y-0.5 text-xs">
-            <p className="flex items-center gap-1.5 font-medium text-foreground">
-              <Building className="h-3 w-3 text-muted-foreground" />
-              {nameOf(organizations, u.organizationId)}
-            </p>
-            {location && (
-              <p className="flex items-center gap-1.5 text-muted-foreground">
-                <MapPin className="h-3 w-3" />
-                {location.name}
-              </p>
-            )}
-          </div>
-        )
-      },
-      sortValue: (u) => (u.organizationId ? nameOf(organizations, u.organizationId) : ''),
+      header: 'Works in',
+      accessor: (m) =>
+        m.isSuperUser && m.departments.length === 0 ? (
+          <span className="text-xs text-muted-foreground">All organizations</span>
+        ) : (
+          <PlacementLabel departments={m.departments} organizations={organizations} locations={locations} />
+        ),
+      sortValue: (m) => m.departments[0]?.name ?? '',
     },
     {
-      id: 'access',
-      header: 'Groups & roles',
-      accessor: (u) => {
-        if (u.isSuperUser) return <span className="text-xs text-muted-foreground">Full access to everything</span>
-        if (u.groupIds.length === 0 && u.roleIds.length === 0) return <Badge variant="muted">No access assigned</Badge>
+      id: 'roles',
+      header: 'Roles',
+      accessor: (m) => {
+        if (m.isSuperUser) return <span className="text-xs text-muted-foreground">Full access to everything</span>
+        if (m.roleIds.length === 0) return <Badge variant="muted">No access assigned</Badge>
         return (
           <div className="flex flex-wrap gap-1">
-            {u.groupIds.map((id) => (
-              <Badge key={id} variant="secondary">
-                {nameOf(groups, id)}
-              </Badge>
-            ))}
-            {u.roleIds.map((id) => (
+            {m.roleIds.map((id) => (
               <Badge key={id} variant="outline">
-                {nameOf(roles, id)}
+                {roleName(id)}
               </Badge>
             ))}
           </div>
@@ -93,27 +88,35 @@ export function UsersPage() {
     {
       id: 'status',
       header: 'Status',
-      accessor: (u) => <Badge variant={u.status === 'active' ? 'success' : 'muted'}>{u.status === 'active' ? 'Active' : 'Deactivated'}</Badge>,
-      sortValue: (u) => u.status,
+      accessor: (m) => (
+        <Badge variant={m.status === 'active' ? 'success' : 'muted'}>{m.status === 'active' ? 'Active' : 'Deactivated'}</Badge>
+      ),
+      sortValue: (m) => m.status,
     },
     {
       id: 'actions',
       header: '',
       headerClassName: 'w-56',
-      accessor: (u) =>
-        u.isSuperUser ? null : (
+      accessor: (m) =>
+        m.isSuperUser ? null : (
           <div className="flex justify-end gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setEditing(u)}>
+            <Button size="sm" variant="ghost" onClick={() => setManaging(m)}>
               <ShieldCheck />
               Manage
             </Button>
-            {u.status === 'active' ? (
-              <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setUserStatus(u.id, 'disabled')}>
+            {m.status === 'active' ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                disabled={setStatus.isPending}
+                onClick={() => setStatus.mutate({ memberId: m.id, active: false })}
+              >
                 <UserX />
                 Deactivate
               </Button>
             ) : (
-              <Button size="sm" variant="ghost" onClick={() => setUserStatus(u.id, 'active')}>
+              <Button size="sm" variant="ghost" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ memberId: m.id, active: true })}>
                 <UserCheck />
                 Reactivate
               </Button>
@@ -127,11 +130,11 @@ export function UsersPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="User Administration"
-        description="Add people, place them in an organization and location, and decide what each of them can access."
+        description="Invite people, place them in their departments, and decide what each of them can access."
         actions={
-          <Button size="sm" onClick={() => setEditing('new')}>
-            <Plus />
-            New user
+          <Button size="sm" onClick={() => setInviting(true)}>
+            <MailPlus />
+            Invite user
           </Button>
         }
       />
@@ -140,12 +143,13 @@ export function UsersPage() {
         <CardContent className="pt-6">
           <DataTable
             columns={columns}
-            data={visibleUsers}
-            rowKey={(u) => u.id}
+            data={visible}
+            rowKey={(m) => m.id}
             searchable
             searchPlaceholder="Search by name or email…"
-            searchAccessor={(u) => `${u.fullName} ${u.email}`}
+            searchAccessor={(m) => `${m.user.fullName} ${m.user.email}`}
             defaultSort={{ columnId: 'name', direction: 'asc' }}
+            emptyMessage={members.isPending ? 'Loading users…' : 'No users match.'}
             toolbar={
               <Select value={organizationFilter} onValueChange={setOrganizationFilter}>
                 <SelectTrigger className="w-56" aria-label="Filter by organization">
@@ -165,17 +169,10 @@ export function UsersPage() {
         </CardContent>
       </Card>
 
-      <UserDialog
-        user={editing}
-        groups={groups}
-        roles={roles}
-        organizations={organizations}
-        locations={locations}
-        isSaving={isSavingUser}
-        onClose={() => setEditing(null)}
-        onCreate={(input) => createUser(input, () => setEditing(null))}
-        onUpdateAccess={(assignment) => editing && editing !== 'new' && setUserAssignment(editing.id, assignment, () => setEditing(null))}
-      />
+      <InvitationsCard roles={roles} organizations={organizations} locations={locations} />
+
+      <MemberAccessDialog member={managing} roles={roles} onClose={() => setManaging(null)} />
+      <InviteDialog open={inviting} roles={roles} onClose={() => setInviting(false)} />
     </div>
   )
 }

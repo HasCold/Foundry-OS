@@ -2,16 +2,7 @@ import { appEvents } from '@/lib/appEvents'
 import { useFinanceStore } from '@/features/finance/store/financeStore'
 import { useInventoryStore } from '@/features/inventory/store/inventoryStore'
 
-/**
- * The single place where cross-module side effects are wired up. Producers
- * (procurement, scheduler, quality) only know how to `emit()` a named event —
- * they have no idea Finance exists. This file is the only thing that knows
- * both sides, which is what keeps those stores decoupled.
- *
- * Import this module exactly once, for its side effects, near app startup
- * (see `src/main.tsx`). Adding a new cross-module reaction means adding one
- * `appEvents.on(...)` call here — nothing else changes.
- */
+/** Wires cross-module reactions (e.g. a PO approval books a ledger entry). Call once at startup. */
 export function registerDomainIntegrations() {
   appEvents.on('po.approved', ({ po }) => {
     useFinanceStore.getState().recordPoApproved(po)

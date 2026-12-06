@@ -1,88 +1,136 @@
-import { useMemo } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toPublicUser, useAuthStore } from '@/features/auth/store/authStore'
-import { useSetupStore } from '@/features/setup/store/setupStore'
-import type { UserStatus } from '@/features/auth/types'
-import type { CreateUserInput, GroupInput, RoleInput, UserAccount, UserAssignment } from '../types'
-import { assignmentOf, useRbacStore } from '../store/rbacStore'
-import { rbacApi } from '../api/rbacApi'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast-store'
+import { SHOW_ERRORS_INLINE } from '@/lib/queryClient'
+import { rbacApi } from '../api/rbacApi'
+import type { InvitationInput, RoleInput } from '../types'
+import { groupByModule } from '../utils/permissions'
+
+export const rbacKeys = {
+  all: ['rbac'] as const,
+  catalog: () => [...rbacKeys.all, 'catalog'] as const,
+  roles: () => [...rbacKeys.all, 'roles'] as const,
+  members: () => [...rbacKeys.all, 'members'] as const,
+  invitations: () => [...rbacKeys.all, 'invitations'] as const,
+}
+
+const saved = (title: string) => toast({ title, variant: 'success' })
+
+// --- Catalog -------------------------------------------------------------------
+
+/** The modules roles can grant access to, grouped by module. It only changes with a deploy. */
+export function usePermissionCatalog() {
+  return useQuery({
+    queryKey: rbacKeys.catalog(),
+    queryFn: rbacApi.catalog,
+    select: groupByModule,
+    staleTime: Infinity,
+  })
+}
+
+// --- Roles ---------------------------------------------------------------------
+
+export function useRoles() {
+  return useQuery({ queryKey: rbacKeys.roles(), queryFn: rbacApi.listRoles })
+}
+
+export function useSaveRole() {
+  const qc = useQueryClient()
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    /** `roleId: null` creates a role. */
+    mutationFn: ({ roleId, input }: { roleId: string | null; input: RoleInput }) =>
+      roleId ? rbacApi.updateRole(roleId, input) : rbacApi.createRole(input),
+    onSuccess: (_role, { roleId }) => {
+      saved(roleId ? 'Role updated' : 'Role created')
+      return qc.invalidateQueries({ queryKey: rbacKeys.roles() })
+    },
+  })
+}
+
+export function useDeleteRole() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (roleId: string) => rbacApi.deleteRole(roleId),
+    onSuccess: () => {
+      saved('Role deleted')
+      return qc.invalidateQueries({ queryKey: rbacKeys.roles() })
+    },
+  })
+}
+
+// --- Members -------------------------------------------------------------------
+
+// Members and invitations change when an invitee accepts, from another
+// browser, so these two refresh whenever the owner comes back to the tab.
+export function useMembers() {
+  return useQuery({ queryKey: rbacKeys.members(), queryFn: rbacApi.listMembers, refetchOnWindowFocus: true })
+}
 
 /**
- * Everything the User Administration, Groups and Roles screens need. Users
- * are scoped to the signed-in user's organization; roles and groups follow
- * the rest of this demo and are shared.
+ * Saves a member's access in one go: placement (when it changed) then roles.
+ * The two endpoints are separate, so a placement saved before a roles
+ * failure stays saved; the list reloads either way.
  */
-export function useAccessControl() {
-  const roles = useRbacStore((s) => s.roles)
-  const groups = useRbacStore((s) => s.groups)
-  const assignments = useRbacStore((s) => s.assignments)
-  const registeredUsers = useAuthStore((s) => s.registeredUsers)
-  const currentUser = useAuthStore((s) => s.currentUser)
-  // Read-only: users are placed in an organization and one of its locations, which Setup owns.
-  const organizations = useSetupStore((s) => s.organizations)
-  const locations = useSetupStore((s) => s.locations)
-  const queryClient = useQueryClient()
-
-  const users = useMemo<UserAccount[]>(
-    () =>
-      registeredUsers
-        .filter((u) => u.organizationName === currentUser?.organizationName)
-        .map((u) => ({ ...toPublicUser(u), ...assignmentOf(assignments, u.id) })),
-    [registeredUsers, assignments, currentUser?.organizationName],
-  )
-
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['rbac'] })
-  const onSuccess = (title: string) => () => {
-    invalidate()
-    toast({ title, variant: 'success' })
-  }
-
-  const createRole = useMutation({ mutationFn: rbacApi.createRole, onSuccess: onSuccess('Role created') })
-  const updateRole = useMutation({ mutationFn: rbacApi.updateRole, onSuccess: onSuccess('Role updated') })
-  const deleteRole = useMutation({ mutationFn: rbacApi.deleteRole, onSuccess: onSuccess('Role deleted') })
-
-  const createGroup = useMutation({ mutationFn: rbacApi.createGroup, onSuccess: onSuccess('Group created') })
-  const updateGroup = useMutation({ mutationFn: rbacApi.updateGroup, onSuccess: onSuccess('Group updated') })
-  const deleteGroup = useMutation({ mutationFn: rbacApi.deleteGroup, onSuccess: onSuccess('Group deleted') })
-
-  const createUser = useMutation({ mutationFn: rbacApi.createUser, onSuccess: onSuccess('User created') })
-  const setUserAssignment = useMutation({ mutationFn: rbacApi.setUserAssignment, onSuccess: onSuccess('Access updated') })
-  const setUserStatus = useMutation({
-    mutationFn: rbacApi.setUserStatus,
-    onSuccess: (_d, vars) => onSuccess(vars.status === 'active' ? 'User reactivated' : 'User deactivated')(),
+export function useSaveMemberAccess() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (args: { memberId: string; departmentIds: string[] | null; roleIds: string[] | null }) => {
+      if (args.departmentIds) await rbacApi.setMemberPlacement(args.memberId, args.departmentIds)
+      if (args.roleIds) await rbacApi.setMemberRoles(args.memberId, args.roleIds)
+    },
+    onSuccess: () => saved('Access updated'),
+    onSettled: () => qc.invalidateQueries({ queryKey: rbacKeys.members() }),
   })
+}
 
-  return {
-    roles,
-    groups,
-    users,
-    organizations,
-    locations,
-    /** How many groups / users reference a role — shown in the roles list and used to explain blocked deletes. */
-    roleUsage: (roleId: string) => ({
-      groups: groups.filter((g) => g.roleIds.includes(roleId)).length,
-      users: Object.values(assignments).filter((a) => a.roleIds.includes(roleId)).length,
-    }),
-    memberCount: (groupId: string) => users.filter((u) => u.groupIds.includes(groupId)).length,
+export function useSetMemberStatus() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ memberId, active }: { memberId: string; active: boolean }) =>
+      active ? rbacApi.enableMember(memberId) : rbacApi.disableMember(memberId),
+    onSuccess: (_res, { active }) => {
+      saved(active ? 'User reactivated' : 'User deactivated')
+      return qc.invalidateQueries({ queryKey: rbacKeys.members() })
+    },
+  })
+}
 
-    // Each save takes an `onSaved` callback so dialogs close only once the change actually went through.
-    saveRole: (roleId: string | null, input: RoleInput, onSaved: () => void) =>
-      roleId ? updateRole.mutate({ roleId, input }, { onSuccess: onSaved }) : createRole.mutate(input, { onSuccess: onSaved }),
-    deleteRole: (roleId: string, onDeleted: () => void) => deleteRole.mutate(roleId, { onSuccess: onDeleted }),
-    isSavingRole: createRole.isPending || updateRole.isPending,
-    isDeletingRole: deleteRole.isPending,
+// --- Invitations ---------------------------------------------------------------
 
-    saveGroup: (groupId: string | null, input: GroupInput, onSaved: () => void) =>
-      groupId ? updateGroup.mutate({ groupId, input }, { onSuccess: onSaved }) : createGroup.mutate(input, { onSuccess: onSaved }),
-    deleteGroup: (groupId: string, onDeleted: () => void) => deleteGroup.mutate(groupId, { onSuccess: onDeleted }),
-    isSavingGroup: createGroup.isPending || updateGroup.isPending,
-    isDeletingGroup: deleteGroup.isPending,
+export function useInvitations() {
+  return useQuery({ queryKey: rbacKeys.invitations(), queryFn: rbacApi.listInvitations, refetchOnWindowFocus: true })
+}
 
-    createUser: (input: CreateUserInput, onSaved: () => void) => createUser.mutate(input, { onSuccess: onSaved }),
-    setUserAssignment: (userId: string, assignment: UserAssignment, onSaved: () => void) =>
-      setUserAssignment.mutate({ userId, assignment }, { onSuccess: onSaved }),
-    setUserStatus: (userId: string, status: UserStatus) => setUserStatus.mutate({ userId, status }),
-    isSavingUser: createUser.isPending || setUserAssignment.isPending,
-  }
+export function useCreateInvitation() {
+  const qc = useQueryClient()
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: (input: InvitationInput) => rbacApi.createInvitation(input),
+    onSuccess: (inv) => {
+      saved(`Invitation sent to ${inv.email}`)
+      return qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
+    },
+  })
+}
+
+export function useResendInvitation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (invitationId: string) => rbacApi.resendInvitation(invitationId),
+    onSuccess: () => {
+      saved('Invitation sent again')
+      return qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
+    },
+  })
+}
+
+export function useRevokeInvitation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (invitationId: string) => rbacApi.revokeInvitation(invitationId),
+    onSuccess: () => {
+      saved('Invitation revoked')
+      return qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
+    },
+  })
 }

@@ -68,7 +68,7 @@ export function APBoard({ invoices, onProcessPayment }: APBoardProps) {
                   <Badge variant={invoice.status === 'paid' ? 'success' : 'warning'}>{invoice.status === 'paid' ? 'Paid' : 'Unpaid'}</Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Can resource="finance" action="approve">
+                  <Can resource="finance" action="write">
                     <Button size="sm" variant="outline" disabled={invoice.status === 'paid'} onClick={() => onProcessPayment(invoice.id)}>
                       Process Payment
                     </Button>

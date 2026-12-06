@@ -1,16 +1,15 @@
 import { Building2 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Can } from '@/features/rbac/components/Can'
-import { useSetup } from '../hooks/useSetup'
+import { formErrorsOf } from '@/lib/api'
+import { useBusinessDetails, useUpdateBusinessDetails } from '../hooks/useSetup'
 import { useEditableForm } from '../hooks/useEditableForm'
 import type { BusinessDetails, Organization, SetupFieldDef } from '../types'
 import { SetupFieldGrid } from './SetupFieldGrid'
 import { EditActions } from './EditActions'
 
 const BUSINESS_FIELDS: SetupFieldDef<BusinessDetails>[] = [
-  { key: 'legalBusinessName', label: 'Legal Business Name' },
-  { key: 'businessType', label: 'Business Type' },
-  { key: 'registrationNumber', label: 'Registration Number' },
+  { key: 'companyRegistrationNumber', label: 'Company Registration No.' },
   { key: 'taxIdentificationNumber', label: 'NTN (Tax ID)' },
   { key: 'salesTaxRegistrationNumber', label: 'STRN (Sales Tax Registration No.)' },
   { key: 'businessEmail', label: 'Business Email' },
@@ -18,12 +17,29 @@ const BUSINESS_FIELDS: SetupFieldDef<BusinessDetails>[] = [
   { key: 'website', label: 'Website' },
 ]
 
+const BLANK: BusinessDetails = {
+  companyRegistrationNumber: '',
+  taxIdentificationNumber: '',
+  salesTaxRegistrationNumber: '',
+  businessEmail: '',
+  contactNumber: '',
+  website: '',
+}
+
 /** One organization's business details, with its own Edit / Save. */
 export function BusinessDetailsCard({ organization }: { organization: Organization }) {
-  const { businessDetailsOf, updateBusinessDetails, isSavingBusinessDetails } = useSetup()
-  const form = useEditableForm(businessDetailsOf(organization.id))
+  const query = useBusinessDetails(organization.id)
+  const update = useUpdateBusinessDetails(organization.id)
+  const form = useEditableForm(query.data ?? BLANK)
   // A newly created organization starts with every field blank.
   const isEmpty = Object.values(form.values).every((value) => !value.trim())
+  // Saving replaces every field, so editing is only safe once the current details are in.
+  const isLoaded = query.isSuccess
+  const cancel = () => {
+    update.reset()
+    form.cancelEditing()
+  }
+  const { fields, message } = formErrorsOf(update.error)
 
   return (
     <Card>
@@ -35,7 +51,11 @@ export function BusinessDetailsCard({ organization }: { organization: Organizati
           <div>
             <CardTitle>Business Information</CardTitle>
             <CardDescription className="mt-1">
-              {isEmpty && !form.isEditing
+              {query.isPending
+                ? 'Loading…'
+                : query.isError
+                ? `Couldn't load the details: ${formErrorsOf(query.error).message}`
+                : isEmpty && !form.isEditing
                 ? `No details yet for ${organization.name} — click Edit to add them.`
                 : `Registration and contact information for ${organization.name}.`}
             </CardDescription>
@@ -45,22 +65,25 @@ export function BusinessDetailsCard({ organization }: { organization: Organizati
           <div className="flex shrink-0 items-center gap-2">
             <EditActions
               isEditing={form.isEditing}
-              isDirty={form.isDirty}
-              isSaving={isSavingBusinessDetails}
+              canSave={form.isDirty}
+              isSaving={update.isPending}
+              disabled={!isLoaded}
               onEdit={form.startEditing}
-              onCancel={form.cancelEditing}
-              onSave={() => updateBusinessDetails(organization.id, form.values, form.cancelEditing)}
+              onCancel={cancel}
+              onSave={() => update.mutate(form.values, { onSuccess: form.cancelEditing })}
             />
           </div>
         </Can>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="space-y-4">
+        {message && <p className="text-sm text-destructive">{message}</p>}
         <SetupFieldGrid
           fields={BUSINESS_FIELDS}
           values={form.values}
           isEditing={form.isEditing}
           onChange={(key, value) => form.setField(key, value)}
+          errors={form.isEditing ? fields : undefined}
         />
       </CardContent>
     </Card>
