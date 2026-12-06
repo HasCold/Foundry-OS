@@ -4,11 +4,6 @@ import { useSchedulerStore } from '../store/schedulerStore'
 import { authorize } from '@/features/rbac/api/authorize'
 
 export const schedulerApi = {
-  fetchAll: () =>
-    mockNetwork(() => ({
-      orders: useSchedulerStore.getState().orders,
-      machines: useSchedulerStore.getState().machines,
-    })),
 
   setOrderStatus: (args: { orderId: string; status: ProductionOrderStatus }) =>
     mockNetwork(() => {

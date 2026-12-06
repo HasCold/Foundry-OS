@@ -1,5 +1,6 @@
 import { api, type MessageResponse } from '@/lib/api'
-import type { AcceptInvitationInput, InvitationPreview, LoginInput, SignUpInput, VerifyEmailNext } from '../types'
+import type { SignedInSession } from '../store/sessionStore'
+import type { AcceptInvitationInput, CompanyProfile, InvitationPreview, LoginInput, SignUpInput, VerifyEmailNext } from '../types'
 import type {
   LoginResponseDTO,
   LookupInvitationResponseDTO,
@@ -8,6 +9,12 @@ import type {
   SignUpResponseDTO,
   VerifyEmailResponseDTO,
 } from './dto'
+import { toCompanyProfile, toUserProfile } from './mappers'
+
+/** A correct password either opens a session or asks which company to enter. */
+export type LoginAnswer =
+  | { kind: 'session'; session: SessionDTO }
+  | { kind: 'select-company'; ticket: string; companies: CompanyProfile[] }
 
 /** The public endpoints don't carry a session: `auth: false`. */
 const PUBLIC = { auth: false } as const
@@ -33,7 +40,13 @@ export const authApi = {
 
   resendVerification: (email: string) => api.post<MessageResponse>('/auth/verify-email/resend', { email }, PUBLIC),
 
-  login: (input: LoginInput) => api.post<LoginResponseDTO>('/auth/login', input, PUBLIC),
+  login: async (input: LoginInput): Promise<LoginAnswer> => {
+    const res = await api.post<LoginResponseDTO>('/auth/login', input, PUBLIC)
+    if (res.next === 'session' && res.session) return { kind: 'session', session: res.session }
+    const selection = res.company_selection
+    if (!selection) throw new Error('The sign-in answer had neither a session nor a company choice.')
+    return { kind: 'select-company', ticket: selection.selection_ticket, companies: selection.companies.map(toCompanyProfile) }
+  },
 
   selectCompany: (ticket: string, companyId: string) =>
     api.post<SessionDTO>('/auth/login/select-company', { selection_ticket: ticket, company_id: companyId }, PUBLIC),
@@ -41,7 +54,15 @@ export const authApi = {
   /** Ends the session server-side (the refresh cookie travels with it). */
   logout: () => api.post<MessageResponse>('/auth/logout', undefined, PUBLIC),
 
-  me: () => api.get<MeResponseDTO>('/auth/me'),
+  me: async (): Promise<SignedInSession> => {
+    const me = await api.get<MeResponseDTO>('/auth/me')
+    return {
+      user: toUserProfile(me.user),
+      company: toCompanyProfile(me.company),
+      companies: me.companies.map(toCompanyProfile),
+      permissions: new Set(me.permissions),
+    }
+  },
 
   forgotPassword: (email: string) => api.post<MessageResponse>('/auth/password/forgot', { email }, PUBLIC),
 

@@ -77,7 +77,7 @@ function AcceptForm({ code, invitation }: { code: string; invitation: Invitation
             autoComplete="name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            error={fields.full_name}
+            error={fields.fullName}
             required
           />
         )}

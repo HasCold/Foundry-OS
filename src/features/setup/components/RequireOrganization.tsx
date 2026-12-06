@@ -48,7 +48,7 @@ export function RequireOrganization() {
         </div>
       </div>
       {can('setup.companyProfile', 'write') ? (
-        <OrganizationCard organization={null} onCreated={() => {}} />
+        <OrganizationCard organization={null} />
       ) : (
         <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           Your company hasn&apos;t been set up yet. Ask its owner to create the first organization.

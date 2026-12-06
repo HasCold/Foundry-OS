@@ -12,20 +12,9 @@ import { ForgotPasswordPage } from '@/features/auth/components/ForgotPasswordPag
 import { ResetPasswordPage } from '@/features/auth/components/ResetPasswordPage'
 import { AccountStatusPage } from '@/features/auth/components/AccountStatusPage'
 import { AcceptInvitationPage } from '@/features/auth/components/AcceptInvitationPage'
-import { DashboardPage } from '@/features/dashboard/components/DashboardPage'
-import { BomPage } from '@/features/bom/components/BomPage'
-import { SchedulerPage } from '@/features/scheduler/components/SchedulerPage'
-import { InventoryPage } from '@/features/inventory/components/InventoryPage'
-import { QualityPage } from '@/features/quality/components/QualityPage'
-import { ProcurementPage } from '@/features/procurement/components/ProcurementPage'
-import { AnalyticsPage } from '@/features/analytics/components/AnalyticsPage'
-import { FinanceDashboardPage } from '@/features/finance/components/FinanceDashboardPage'
-import { BasicInfoPage } from '@/features/setup/components/BasicInfoPage'
-import { BusinessDetailsPage } from '@/features/setup/components/BusinessDetailsPage'
 import { RequireOrganization } from '@/features/setup/components/RequireOrganization'
 import { RequirePermission, RequireSuperUser } from '@/features/rbac/components/RequirePermission'
-import { UsersPage } from '@/features/rbac/components/users/UsersPage'
-import { RolesPage } from '@/features/rbac/components/roles/RolesPage'
+import { ALL_PAGES } from '@/app/pages'
 
 export default function App() {
   return (
@@ -53,43 +42,14 @@ export default function App() {
               <Route element={<AppLayout />}>
                 {/* A new company first creates its organization; until then every page is the onboarding form. */}
                 <Route element={<RequireOrganization />}>
-                  {/* Each page is gated on `read` for its RBAC resource; the sidebar hides the same links. */}
-                  <Route element={<RequirePermission resource="setup.companyProfile" />}>
-                    <Route path="/setup/company-profile" element={<BasicInfoPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="setup.businessDetails" />}>
-                    <Route path="/setup/business-details" element={<BusinessDetailsPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="dashboard" />}>
-                    <Route index element={<DashboardPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="bom" />}>
-                    <Route path="/bom" element={<BomPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="scheduler" />}>
-                    <Route path="/scheduler" element={<SchedulerPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="inventory" />}>
-                    <Route path="/inventory" element={<InventoryPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="quality" />}>
-                    <Route path="/quality" element={<QualityPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="procurement" />}>
-                    <Route path="/procurement" element={<ProcurementPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="analytics" />}>
-                    <Route path="/analytics" element={<AnalyticsPage />} />
-                  </Route>
-                  <Route element={<RequirePermission resource="finance" />}>
-                    <Route path="/finance" element={<FinanceDashboardPage />} />
-                  </Route>
-
-                  {/* Access management — super user only. */}
-                  <Route element={<RequireSuperUser />}>
-                    <Route path="/utilities/users" element={<UsersPage />} />
-                    <Route path="/utilities/roles" element={<RolesPage />} />
-                  </Route>
+                  {ALL_PAGES.map((page) => (
+                    <Route
+                      key={page.path}
+                      element={page.access === 'super-user' ? <RequireSuperUser /> : <RequirePermission resource={page.access} />}
+                    >
+                      <Route path={page.path} element={page.element} />
+                    </Route>
+                  ))}
                 </Route>
               </Route>
             </Route>

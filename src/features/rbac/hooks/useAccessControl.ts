@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast-store'
+import { SHOW_ERRORS_INLINE } from '@/lib/queryClient'
 import { rbacApi } from '../api/rbacApi'
 import type { InvitationInput, RoleInput } from '../types'
 import { groupByModule } from '../utils/permissions'
@@ -35,12 +36,13 @@ export function useRoles() {
 export function useSaveRole() {
   const qc = useQueryClient()
   return useMutation({
+    ...SHOW_ERRORS_INLINE,
     /** `roleId: null` creates a role. */
     mutationFn: ({ roleId, input }: { roleId: string | null; input: RoleInput }) =>
       roleId ? rbacApi.updateRole(roleId, input) : rbacApi.createRole(input),
     onSuccess: (_role, { roleId }) => {
-      qc.invalidateQueries({ queryKey: rbacKeys.roles() })
       saved(roleId ? 'Role updated' : 'Role created')
+      return qc.invalidateQueries({ queryKey: rbacKeys.roles() })
     },
   })
 }
@@ -50,8 +52,8 @@ export function useDeleteRole() {
   return useMutation({
     mutationFn: (roleId: string) => rbacApi.deleteRole(roleId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: rbacKeys.roles() })
       saved('Role deleted')
+      return qc.invalidateQueries({ queryKey: rbacKeys.roles() })
     },
   })
 }
@@ -87,8 +89,8 @@ export function useSetMemberStatus() {
     mutationFn: ({ memberId, active }: { memberId: string; active: boolean }) =>
       active ? rbacApi.enableMember(memberId) : rbacApi.disableMember(memberId),
     onSuccess: (_res, { active }) => {
-      qc.invalidateQueries({ queryKey: rbacKeys.members() })
       saved(active ? 'User reactivated' : 'User deactivated')
+      return qc.invalidateQueries({ queryKey: rbacKeys.members() })
     },
   })
 }
@@ -102,11 +104,11 @@ export function useInvitations() {
 export function useCreateInvitation() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { silent: true }, // the invite form shows field errors inline
+    ...SHOW_ERRORS_INLINE,
     mutationFn: (input: InvitationInput) => rbacApi.createInvitation(input),
     onSuccess: (inv) => {
-      qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
       saved(`Invitation sent to ${inv.email}`)
+      return qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
     },
   })
 }
@@ -116,8 +118,8 @@ export function useResendInvitation() {
   return useMutation({
     mutationFn: (invitationId: string) => rbacApi.resendInvitation(invitationId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
       saved('Invitation sent again')
+      return qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
     },
   })
 }
@@ -127,8 +129,8 @@ export function useRevokeInvitation() {
   return useMutation({
     mutationFn: (invitationId: string) => rbacApi.revokeInvitation(invitationId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
       saved('Invitation revoked')
+      return qc.invalidateQueries({ queryKey: rbacKeys.invitations() })
     },
   })
 }

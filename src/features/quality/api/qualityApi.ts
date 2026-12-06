@@ -4,7 +4,6 @@ import { useQualityStore } from '../store/qualityStore'
 import { authorize } from '@/features/rbac/api/authorize'
 
 export const qualityApi = {
-  fetchHolds: () => mockNetwork(() => useQualityStore.getState().holds),
 
   logDefect: (args: { holdId: string; defect: Omit<DefectLog, 'id' | 'productionOrderId' | 'loggedAt'> }) =>
     mockNetwork(() => {

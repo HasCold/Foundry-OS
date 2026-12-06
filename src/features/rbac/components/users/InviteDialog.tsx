@@ -69,7 +69,7 @@ function InviteForm({ roles, onClose }: { roles: Role[]; onClose: () => void }) 
 
       <section className="space-y-2">
         <h3 className="text-sm font-medium text-foreground">Will work in</h3>
-        <PlacementPicker value={placement} onChange={setPlacement} error={fields.department_id} />
+        <PlacementPicker value={placement} onChange={setPlacement} error={fields.departmentId} />
       </section>
 
       <AssignmentChecklist

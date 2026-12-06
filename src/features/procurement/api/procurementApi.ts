@@ -4,7 +4,6 @@ import { useProcurementStore, type ReceiptLineInput } from '../store/procurement
 import { authorize } from '@/features/rbac/api/authorize'
 
 export const procurementApi = {
-  fetchPOs: () => mockNetwork(() => useProcurementStore.getState().purchaseOrders),
 
   approveSuggested: (suggested: PurchaseOrder) =>
     mockNetwork(() => {

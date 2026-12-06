@@ -5,7 +5,6 @@ import { send } from './transport'
 /** The parts of POST /auth/refresh's answer the client uses. */
 export interface RefreshedSession {
   access_token: string
-  /** Seconds the token lives. Used instead of expires_at, so a wrong client clock doesn't matter. */
   expires_in: number
   user: { token: string }
   company: { token: string }
@@ -23,7 +22,7 @@ const signedOutListeners = new Set<() => void>()
 const refreshedListeners = new Set<(session: RefreshedSession) => void>()
 
 function adopt(session: RefreshedSession): void {
-  tokenStore.set(session.access_token, Date.now() + session.expires_in * 1000)
+  tokenStore.set(session.access_token, session.expires_in)
   refreshedListeners.forEach((fn) => fn(session))
 }
 

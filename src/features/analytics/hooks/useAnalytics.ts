@@ -1,14 +1,9 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { mockNetwork } from '@/lib/mock-async'
-import { oeeRecords, yieldRecords, scrapRecords, financialVarianceRecords } from '@/mock/analytics'
+import { CURRENT_MONTH, MONTHS, oeeRecords, yieldRecords, scrapRecords, financialVarianceRecords } from '@/mock/analytics'
 import { useAnalyticsFilterStore } from '../store/analyticsStore'
 import { useSchedulerStore } from '@/features/scheduler/store/schedulerStore'
-
-const ALL_MONTHS = ['Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026']
-// The most recent month is the only one "live" machine status can plausibly affect —
-// everything before it is closed-book history.
-const CURRENT_MONTH = ALL_MONTHS[ALL_MONTHS.length - 1]
 
 async function fetchAnalyticsData() {
   return mockNetwork(() => ({ oeeRecords, yieldRecords, scrapRecords, financialVarianceRecords }), { delay: 350 })
@@ -27,7 +22,7 @@ export function useAnalytics() {
     staleTime: Infinity,
   })
 
-  const activeMonths = useMemo(() => ALL_MONTHS.slice(ALL_MONTHS.length - months), [months])
+  const activeMonths = useMemo(() => MONTHS.slice(MONTHS.length - months), [months])
 
   const filtered = useMemo(() => {
     if (!data) return null

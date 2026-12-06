@@ -1,5 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast-store'
+import { SHOW_ERRORS_INLINE } from '@/lib/queryClient'
 import { setupApi } from '../api/setupApi'
 import type { BusinessDetails, DepartmentInput, LocationInput, OrganizationProfile } from '../types'
 
@@ -20,10 +21,8 @@ export const setupKeys = {
 
 const saved = (title: string) => toast({ title, variant: 'success' })
 
-// The setup forms show their errors next to the fields, so they opt out of
-// the global error toast. Each onSuccess returns the refetch, which keeps the
-// mutation pending until the list shows the change (no double submits).
-const inline = { meta: { silent: true } } as const
+// Every onSuccess returns its refetch, which keeps the mutation pending until
+// the list shows the change (no double submits, no stale list behind a closed dialog).
 
 // --- Organizations -------------------------------------------------------------
 
@@ -34,7 +33,7 @@ export function useOrganizations({ enabled = true }: { enabled?: boolean } = {})
 export function useCreateOrganization() {
   const qc = useQueryClient()
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     mutationFn: (profile: OrganizationProfile) => setupApi.createOrganization(profile),
     onSuccess: () => {
       saved('Organization created')
@@ -46,7 +45,7 @@ export function useCreateOrganization() {
 export function useUpdateOrganization() {
   const qc = useQueryClient()
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     mutationFn: ({ organizationId, profile }: { organizationId: string; profile: OrganizationProfile }) =>
       setupApi.updateOrganization(organizationId, profile),
     onSuccess: () => {
@@ -68,7 +67,7 @@ export function useBusinessDetails(organizationId: string) {
 export function useUpdateBusinessDetails(organizationId: string) {
   const qc = useQueryClient()
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     mutationFn: (details: BusinessDetails) => setupApi.updateBusinessDetails(organizationId, details),
     onSuccess: (details) => {
       qc.setQueryData(setupKeys.businessDetails(organizationId), details)
@@ -106,7 +105,7 @@ export function useLocationIndex() {
 export function useSaveLocation(organizationId: string) {
   const qc = useQueryClient()
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     /** `locationId: null` adds a new location. */
     mutationFn: ({ locationId, input }: { locationId: string | null; input: LocationInput }) =>
       locationId ? setupApi.updateLocation(organizationId, locationId, input) : setupApi.createLocation(organizationId, input),
@@ -141,7 +140,7 @@ export function useDepartments(organizationId: string | null, locationId: string
 export function useSaveDepartment(organizationId: string, locationId: string) {
   const qc = useQueryClient()
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     /** `departmentId: null` adds a new department. */
     mutationFn: ({ departmentId, input }: { departmentId: string | null; input: DepartmentInput }) =>
       departmentId

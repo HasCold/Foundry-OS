@@ -65,7 +65,7 @@ export function ResetPasswordPage() {
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder="At least 8 characters, a letter and a number"
-          error={fields.new_password}
+          error={fields.newPassword}
           required
         />
 

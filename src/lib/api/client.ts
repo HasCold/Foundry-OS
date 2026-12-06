@@ -1,4 +1,4 @@
-import { API_ERROR, ApiError, SESSION_ENDING_CODES, isApiError } from './errors'
+import { API_ERROR, ApiError, isApiError, isSessionEnding } from './errors'
 import { refreshAccessToken } from './refresh'
 import { tokenStore } from './tokenStore'
 import { send, type HttpMethod } from './transport'
@@ -35,25 +35,21 @@ async function request<T>(method: HttpMethod, path: string, { body, auth = true,
 
   if (tokenStore.isStale() && !(await refreshOrEnd())) throw sessionGone()
 
+  const call = () => send<T>(method, path, { body, signal, token: tokenStore.get() })
   try {
-    return await send<T>(method, path, { body, signal, token: tokenStore.get() })
+    return await call()
   } catch (err) {
-    if (!isApiError(err)) throw err
-    if (SESSION_ENDING_CODES.includes(err.code)) {
-      onSessionEnded?.(err)
-      throw err
-    }
-    if (err.status !== 401) throw err
+    if (isSessionEnding(err)) onSessionEnded?.(err)
+    if (!isApiError(err) || err.status !== 401) throw err
+  }
 
-    if (!(await refreshOrEnd(err))) throw err
-    try {
-      return await send<T>(method, path, { body, signal, token: tokenStore.get() })
-    } catch (retryErr) {
-      if (isApiError(retryErr) && (retryErr.status === 401 || SESSION_ENDING_CODES.includes(retryErr.code))) {
-        onSessionEnded?.(retryErr)
-      }
-      throw retryErr
-    }
+  // The token was rejected: refresh once and retry. A second 401 means the session is over.
+  if (!(await refreshOrEnd())) throw sessionGone()
+  try {
+    return await call()
+  } catch (err) {
+    if (isSessionEnding(err) || (isApiError(err) && err.status === 401)) onSessionEnded?.(err)
+    throw err
   }
 }
 
@@ -69,7 +65,7 @@ async function refreshOrEnd(cause: ApiError = sessionGone()): Promise<boolean> {
     onSessionEnded?.(cause)
     return false
   } catch (err) {
-    if (isApiError(err) && (err.status === 403 || SESSION_ENDING_CODES.includes(err.code))) onSessionEnded?.(err)
+    if (isSessionEnding(err) || (isApiError(err) && err.status === 403)) onSessionEnded?.(err)
     throw err
   }
 }

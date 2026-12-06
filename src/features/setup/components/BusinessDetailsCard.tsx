@@ -1,7 +1,7 @@
 import { Building2 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Can } from '@/features/rbac/components/Can'
-import { camelFormErrorsOf, formErrorsOf } from '@/lib/api'
+import { formErrorsOf } from '@/lib/api'
 import { useBusinessDetails, useUpdateBusinessDetails } from '../hooks/useSetup'
 import { useEditableForm } from '../hooks/useEditableForm'
 import type { BusinessDetails, Organization, SetupFieldDef } from '../types'
@@ -39,7 +39,7 @@ export function BusinessDetailsCard({ organization }: { organization: Organizati
     update.reset()
     form.cancelEditing()
   }
-  const { fields, message } = camelFormErrorsOf(update.error)
+  const { fields, message } = formErrorsOf(update.error)
 
   return (
     <Card>
@@ -62,11 +62,12 @@ export function BusinessDetailsCard({ organization }: { organization: Organizati
           </div>
         </div>
         <Can resource="setup.businessDetails" action="write">
-          <div className={!isLoaded ? 'pointer-events-none flex shrink-0 items-center gap-2 opacity-50' : 'flex shrink-0 items-center gap-2'}>
+          <div className="flex shrink-0 items-center gap-2">
             <EditActions
               isEditing={form.isEditing}
-              isDirty={form.isDirty}
+              canSave={form.isDirty}
               isSaving={update.isPending}
+              disabled={!isLoaded}
               onEdit={form.startEditing}
               onCancel={cancel}
               onSave={() => update.mutate(form.values, { onSuccess: form.cancelEditing })}

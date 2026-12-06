@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
+import { SHOW_ERRORS_INLINE } from '@/lib/queryClient'
 import { authApi } from '../api/authApi'
-import { toCompanyProfile } from '../api/mappers'
 import { signOut, startSession } from '../session'
 import { useSessionStore } from '../store/sessionStore'
 import type { AcceptInvitationInput, LoginInput, LoginResult, SignUpInput } from '../types'
@@ -13,28 +13,22 @@ export function useSession() {
   return { status, session, block, user: session?.user ?? null, company: session?.company ?? null }
 }
 
-// The auth flow's mutations. Each form shows its own errors inline (field
-// details, wrong password, …), so they opt out of the global error toast.
-const inline = { meta: { silent: true } } as const
 
 export function useLogin() {
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     mutationFn: async (input: LoginInput): Promise<LoginResult> => {
-      const res = await authApi.login(input)
-      if (res.next === 'session' && res.session) {
-        await startSession(res.session)
-        return { kind: 'signed-in' }
-      }
-      const sel = res.company_selection!
-      return { kind: 'select-company', ticket: sel.selection_ticket, companies: sel.companies.map(toCompanyProfile) }
+      const answer = await authApi.login(input)
+      if (answer.kind === 'select-company') return answer
+      await startSession(answer.session)
+      return { kind: 'signed-in' }
     },
   })
 }
 
 export function useSelectCompany() {
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     mutationFn: async ({ ticket, companyId }: { ticket: string; companyId: string }) => {
       await startSession(await authApi.selectCompany(ticket, companyId))
     },
@@ -42,24 +36,24 @@ export function useSelectCompany() {
 }
 
 export function useSignUp() {
-  return useMutation({ ...inline, mutationFn: (input: SignUpInput) => authApi.signUp(input) })
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: (input: SignUpInput) => authApi.signUp(input) })
 }
 
 export function useVerifyEmail() {
-  return useMutation({ ...inline, mutationFn: ({ email, code }: { email: string; code: string }) => authApi.verifyEmail(email, code) })
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: ({ email, code }: { email: string; code: string }) => authApi.verifyEmail(email, code) })
 }
 
 export function useResendVerification() {
-  return useMutation({ ...inline, mutationFn: (email: string) => authApi.resendVerification(email) })
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: (email: string) => authApi.resendVerification(email) })
 }
 
 export function useForgotPassword() {
-  return useMutation({ ...inline, mutationFn: (email: string) => authApi.forgotPassword(email) })
+  return useMutation({ ...SHOW_ERRORS_INLINE, mutationFn: (email: string) => authApi.forgotPassword(email) })
 }
 
 export function useResetPassword() {
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     mutationFn: ({ email, code, newPassword }: { email: string; code: string; newPassword: string }) =>
       authApi.resetPassword(email, code, newPassword),
   })
@@ -72,7 +66,7 @@ export function useResetPassword() {
  */
 export function useAcceptInvitation() {
   return useMutation({
-    ...inline,
+    ...SHOW_ERRORS_INLINE,
     mutationFn: async (input: AcceptInvitationInput) => {
       const res = await authApi.acceptInvitation(input)
       if (useSessionStore.getState().status === 'signed-in') await signOut()

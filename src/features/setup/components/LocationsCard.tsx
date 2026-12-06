@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Can } from '@/features/rbac/components/Can'
 import type { OrganizationLocation } from '../types'
 import { formErrorsOf } from '@/lib/api'
-import { useLocations, useSaveLocation, useSetPrimaryLocation } from '../hooks/useSetup'
+import { useLocations, useSetPrimaryLocation } from '../hooks/useSetup'
 import { DepartmentsDialog } from './DepartmentsDialog'
 import { LocationDialog } from './LocationDialog'
 
@@ -16,7 +16,6 @@ import { LocationDialog } from './LocationDialog'
  */
 export function LocationsCard({ organizationId }: { organizationId: string }) {
   const query = useLocations(organizationId)
-  const saveLocation = useSaveLocation(organizationId)
   const setPrimary = useSetPrimaryLocation(organizationId)
   const locations = query.data ?? []
   const [editing, setEditing] = useState<OrganizationLocation | 'new' | null>(null)
@@ -118,21 +117,7 @@ export function LocationsCard({ organizationId }: { organizationId: string }) {
         )}
       </CardContent>
 
-      <LocationDialog
-        location={editing}
-        isSaving={saveLocation.isPending}
-        error={saveLocation.error}
-        onClose={() => {
-          saveLocation.reset()
-          setEditing(null)
-        }}
-        onSave={(input) =>
-          saveLocation.mutate(
-            { locationId: editing === 'new' || !editing ? null : editing.id, input },
-            { onSuccess: () => setEditing(null) },
-          )
-        }
-      />
+      <LocationDialog organizationId={organizationId} location={editing} onClose={() => setEditing(null)} />
 
       <DepartmentsDialog location={viewingDepartments} onClose={() => setViewingDepartments(null)} />
     </Card>

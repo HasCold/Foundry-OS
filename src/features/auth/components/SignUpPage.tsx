@@ -44,7 +44,7 @@ export function SignUpPage() {
           value={organizationName}
           onChange={(e) => setOrganizationName(e.target.value)}
           placeholder="Northbridge Fabrication"
-          error={fields.organization_name}
+          error={fields.organizationName}
           required
         />
         <div className="space-y-1.5">
@@ -69,7 +69,7 @@ export function SignUpPage() {
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           placeholder="Muhammad Hasan Ali"
-          error={fields.full_name}
+          error={fields.fullName}
           required
         />
         <AuthField

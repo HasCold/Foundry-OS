@@ -6,13 +6,12 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import type { Role } from '../../types'
-import { useDeleteRole, useMembers, useRoles, useSaveRole } from '../../hooks/useAccessControl'
+import { useDeleteRole, useMembers, useRoles } from '../../hooks/useAccessControl'
 import { RoleDialog } from './RoleDialog'
 
 export function RolesPage() {
   const { data: roles = [], isPending } = useRoles()
   const { data: members = [] } = useMembers()
-  const saveRole = useSaveRole()
   const deleteRole = useDeleteRole()
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Role | null>(null)
@@ -89,17 +88,7 @@ export function RolesPage() {
         </CardContent>
       </Card>
 
-      <RoleDialog
-        role={editing}
-        isSaving={saveRole.isPending}
-        onClose={() => setEditing(null)}
-        onSave={(input) =>
-          saveRole.mutate(
-            { roleId: editing === 'new' || !editing ? null : editing.id, input },
-            { onSuccess: () => setEditing(null) },
-          )
-        }
-      />
+      <RoleDialog role={editing} onClose={() => setEditing(null)} />
 
       <ConfirmDialog
         open={!!deleting}

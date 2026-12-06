@@ -2,7 +2,7 @@ import { Building } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { INDUSTRY_TYPES } from '@/features/auth/types'
 import { Can } from '@/features/rbac/components/Can'
-import { camelFormErrorsOf } from '@/lib/api'
+import { formErrorsOf } from '@/lib/api'
 import { DEFAULT_TIME_ZONE, TIME_ZONES } from '@/lib/timeZones'
 import { useCreateOrganization, useUpdateOrganization } from '../hooks/useSetup'
 import { useEditableForm } from '../hooks/useEditableForm'
@@ -35,7 +35,7 @@ const NEW_ORGANIZATION: OrganizationProfile = {
 interface OrganizationCardProps {
   /** `null` renders the create form for a new organization. */
   organization: Organization | null
-  onCreated: (organizationId: string) => void
+  onCreated?: (organizationId: string) => void
   /** Omit when creating can't be cancelled (the first organization, at onboarding). */
   onCancelCreate?: () => void
 }
@@ -57,14 +57,14 @@ export function OrganizationCard({ organization, onCreated, onCancelCreate }: Or
 
   const save = () =>
     isNew
-      ? create.mutate(form.values, { onSuccess: (created) => onCreated(created.id) })
+      ? create.mutate(form.values, { onSuccess: (created) => onCreated?.(created.id) })
       : update.mutate({ organizationId: organization.id, profile: form.values }, { onSuccess: form.cancelEditing })
   const cancel = () => {
     update.reset()
     form.cancelEditing()
   }
 
-  const { fields, message } = camelFormErrorsOf(isNew ? create.error : update.error)
+  const { fields, message } = formErrorsOf(isNew ? create.error : update.error)
 
   return (
     <Card>
@@ -85,7 +85,7 @@ export function OrganizationCard({ organization, onCreated, onCancelCreate }: Or
             <EditActions
               isEditing={form.isEditing}
               // A new organization only needs to be valid; an existing one also needs a change to save.
-              isDirty={isValid && (isNew || form.isDirty)}
+              canSave={isValid && (isNew || form.isDirty)}
               isSaving={create.isPending || update.isPending}
               onEdit={form.startEditing}
               onCancel={isNew ? onCancelCreate : cancel}

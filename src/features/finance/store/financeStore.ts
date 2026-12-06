@@ -46,12 +46,8 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   arInvoices: seedArInvoices,
   costVariance: costVarianceSeed,
 
-  // Procurement -> Finance: approving a PO immediately obligates the company
-  // to pay for it, so the liability is booked the moment it's approved (not
-  // when goods physically arrive). The debit side goes to "Inventory in
-  // Transit" rather than Raw Materials directly — the value only becomes
-  // real, on-hand Raw Materials Inventory as it's actually received, which
-  // is what recordPoReceipt below walks forward, piece by piece.
+  // The liability is booked on approval; the debit sits in Inventory in Transit
+  // until recordPoReceipt moves what actually arrives into Raw Materials.
   recordPoApproved: (po) => {
     const entry = makeEntry(`PO approved — ${po.poNumber} (${po.supplierName})`, 'procurement', [
       { accountCode: '1190', direction: 'debit', amount: po.totalValue },
@@ -74,10 +70,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set((state) => ({ entries: [entry, ...state.entries], apInvoices: [invoice, ...state.apInvoices] }))
   },
 
-  // Procurement -> Finance: a warehouse intake (partial or full) converts
-  // exactly the value actually received from "in transit" into real,
-  // on-hand Raw Materials — never the full PO value, so a 40-of-100-unit
-  // delivery only recognizes 40 units' worth of Raw Materials Inventory.
+  // Only the value received moves out of transit (40 of 100 units → 40 units' worth).
   recordPoReceipt: (po, receipt) => {
     if (receipt.totalValueReceived <= 0) return
     const entry = makeEntry(
@@ -91,15 +84,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set((state) => ({ entries: [entry, ...state.entries] }))
   },
 
-  // Scheduler -> Finance: a completed run walks its cost through the
-  // manufacturing pipeline — Raw Materials -> WIP -> Finished Goods — as two
-  // separate transfers, exactly like a real job-costing system would.
+  // A completed run moves its cost Raw Materials → WIP → Finished Goods.
   recordProductionCompleted: (order) => {
-    // Orders that never left "planned" carry actualCost: 0 (actual cost is
-    // only known once a run is underway) — fall back to standard cost so
-    // completing them still books a realistic transfer instead of $0. This
-    // correctly yields zero variance in that fallback case rather than a
-    // fabricated one.
+    // A run that never started has no actual cost yet: use standard cost (zero variance).
     const effectiveActualCost = order.actualCost > 0 ? order.actualCost : order.standardCost
     const runValue = order.quantityCompleted * effectiveActualCost
     if (runValue <= 0) return
@@ -123,10 +110,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }))
   },
 
-  // Quality -> Finance: material scrapped during a disposition is a real
-  // write-off, not just an inventory adjustment — it's booked as a Material
-  // Waste Expense against whatever stock stage it was scrapped from (WIP,
-  // in this app). This is the "Scrap-to-Finance Expense Leak" trigger.
+  // Scrap is written off as Material Waste Expense against WIP.
   recordQualityScrap: (hold, unitCost) => {
     const scrapValue = hold.quantityOnHold * unitCost
     if (scrapValue <= 0) return
@@ -174,9 +158,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }))
   },
 
-  // Manual "new sale" action from the AR board: recognizes revenue and, in
-  // the same stroke, relieves Finished Goods inventory for the cost of what
-  // shipped — the two halves of recording a sale under accrual accounting.
+  // A sale books revenue and, with it, the cost of the goods shipped.
   recordSale: (customerName, saleAmount, cogsAmount) => {
     const revenueEntry = makeEntry(`Revenue recognized — new sale to ${customerName}`, 'ar', [
       { accountCode: '1100', direction: 'debit', amount: saleAmount },

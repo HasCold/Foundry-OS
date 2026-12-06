@@ -24,7 +24,7 @@ export const API_ERROR = {
  * action): the person was removed from the company, or the company can't be
  * entered. Any authenticated request answered with one of these signs out.
  */
-export const SESSION_ENDING_CODES: readonly string[] = [
+const SESSION_ENDING_CODES: readonly string[] = [
   API_ERROR.companyAccessDenied,
   API_ERROR.companyPendingApproval,
   API_ERROR.companySuspended,
@@ -67,4 +67,8 @@ export function isApiError(err: unknown): err is ApiError {
 /** True when err is an ApiError with one of the given codes. */
 export function hasErrorCode(err: unknown, ...codes: ApiErrorCode[]): err is ApiError {
   return isApiError(err) && codes.includes(err.code)
+}
+
+export function isSessionEnding(err: unknown): err is ApiError {
+  return isApiError(err) && SESSION_ENDING_CODES.includes(err.code)
 }

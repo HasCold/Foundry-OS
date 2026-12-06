@@ -1,7 +1,6 @@
 import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast-store'
-import { isApiError } from '@/lib/api'
-import { SESSION_ENDING_CODES } from '@/lib/api/errors'
+import { isApiError, isSessionEnding } from '@/lib/api'
 
 /**
  * The app's one QueryClient. It lives outside React so the session layer can
@@ -16,7 +15,7 @@ export const queryClient = new QueryClient({
     onError: (err, _vars, _ctx, mutation) => {
       if (mutation.meta?.silent) return
       // The session just ended; the account-status screen explains why.
-      if (isApiError(err) && SESSION_ENDING_CODES.includes(err.code)) return
+      if (isSessionEnding(err)) return
       toast({ title: "Couldn't complete that", description: err.message, variant: 'destructive' })
     },
   }),
@@ -29,6 +28,9 @@ export const queryClient = new QueryClient({
     mutations: { retry: 0 },
   },
 })
+
+/** Spread into a mutation whose form shows its own errors, instead of the global toast. */
+export const SHOW_ERRORS_INLINE = { meta: { silent: true } } as const
 
 declare module '@tanstack/react-query' {
   interface Register {

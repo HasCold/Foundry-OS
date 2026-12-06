@@ -11,7 +11,6 @@ import {
 import { queryClient } from '@/lib/queryClient'
 import { authApi } from './api/authApi'
 import type { SessionDTO } from './api/dto'
-import { toCompanyProfile, toUserProfile } from './api/mappers'
 import { useSessionStore } from './store/sessionStore'
 import type { AccountBlock } from './types'
 
@@ -51,7 +50,7 @@ export async function restoreSession(): Promise<void> {
 
 /** After a successful login (or company pick): adopt the session and load the profile. */
 export async function startSession(session: SessionDTO): Promise<void> {
-  tokenStore.set(session.access_token, Date.now() + session.expires_in * 1000)
+  tokenStore.set(session.access_token, session.expires_in)
   try {
     await loadProfile()
   } catch (err) {
@@ -62,13 +61,7 @@ export async function startSession(session: SessionDTO): Promise<void> {
 
 /** Re-reads the profile and permissions, e.g. after the super user changed something. */
 export async function loadProfile(): Promise<void> {
-  const me = await authApi.me()
-  useSessionStore.getState().setSignedIn({
-    user: toUserProfile(me.user),
-    company: toCompanyProfile(me.company),
-    companies: me.companies.map(toCompanyProfile),
-    permissions: new Set(me.permissions),
-  })
+  useSessionStore.getState().setSignedIn(await authApi.me())
 }
 
 /** Ends the session on the server, in this tab and in every other tab. */

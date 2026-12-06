@@ -4,24 +4,29 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { formErrorsOf } from '@/lib/api'
+import { useSaveRole } from '../../hooks/useAccessControl'
 import type { Role, RoleInput } from '../../types'
 import { PermissionMatrix } from '../PermissionMatrix'
 
 interface RoleDialogProps {
   /** `null` while closed; `'new'` to create; a role to edit it. */
   role: Role | 'new' | null
-  isSaving: boolean
   onClose: () => void
-  onSave: (input: RoleInput) => void
 }
 
-export function RoleDialog({ role, isSaving, onClose, onSave }: RoleDialogProps) {
-  if (!role) return null
-  // Keyed so the form resets whenever a different role (or "new") is opened.
-  return <RoleForm key={role === 'new' ? 'new' : role.id} role={role} isSaving={isSaving} onClose={onClose} onSave={onSave} />
+export function RoleDialog({ role, onClose }: RoleDialogProps) {
+  return (
+    <Dialog open={role !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-3xl">
+        {role && <RoleForm key={role === 'new' ? 'new' : role.id} role={role} onClose={onClose} />}
+      </DialogContent>
+    </Dialog>
+  )
 }
 
-function RoleForm({ role, isSaving, onClose, onSave }: Omit<RoleDialogProps, 'role'> & { role: Role | 'new' }) {
+function RoleForm({ role, onClose }: { role: Role | 'new'; onClose: () => void }) {
+  const save = useSaveRole()
   const existing = role === 'new' ? null : role
   const [form, setForm] = useState<RoleInput>({
     name: existing?.name ?? '',
@@ -29,45 +34,53 @@ function RoleForm({ role, isSaving, onClose, onSave }: Omit<RoleDialogProps, 'ro
     permissions: existing?.permissions ?? [],
   })
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    save.mutate({ roleId: existing?.id ?? null, input: form }, { onSuccess: onClose })
+  }
+
+  const { fields, message } = formErrorsOf(save.error)
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{existing ? `Edit role — ${existing.name}` : 'New role'}</DialogTitle>
-          <DialogDescription>Pick exactly what this role can do. Each action stands on its own: Write or Delete doesn&apos;t include Read, so tick Read too if the role should open the screen.</DialogDescription>
-        </DialogHeader>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>{existing ? `Edit role — ${existing.name}` : 'New role'}</DialogTitle>
+        <DialogDescription>Pick exactly what this role can do. Each action stands on its own: Write or Delete doesn&apos;t include Read, so tick Read too if the role should open the screen.</DialogDescription>
+      </DialogHeader>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="role-name">Role name</Label>
-            <Input id="role-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Finance User" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="role-description">Description</Label>
-            <Input
-              id="role-description"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Reads finance"
-            />
-          </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="role-name">Role name</Label>
+          <Input id="role-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Finance User" />
+          {fields.name && <p className="text-xs text-destructive">{fields.name}</p>}
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="role-description">Description</Label>
+          <Input
+            id="role-description"
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            placeholder="Reads finance"
+          />
+          {fields.description && <p className="text-xs text-destructive">{fields.description}</p>}
+        </div>
+      </div>
 
-        <PermissionMatrix value={form.permissions} onChange={(permissions) => setForm({ ...form, permissions })} />
+      <PermissionMatrix value={form.permissions} onChange={(permissions) => setForm({ ...form, permissions })} />
 
-        <DialogFooter className="items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">{form.permissions.length} permission(s) selected</p>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose} disabled={isSaving}>
-              Cancel
-            </Button>
-            <Button onClick={() => onSave(form)} disabled={isSaving || !form.name.trim()}>
-              {isSaving && <Loader2 className="animate-spin" />}
-              {existing ? 'Save changes' : 'Create role'}
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {message && <p className="text-sm text-destructive">{message}</p>}
+
+      <DialogFooter className="items-center sm:justify-between">
+        <p className="text-xs text-muted-foreground">{form.permissions.length} permission(s) selected</p>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={save.isPending || !form.name.trim()}>
+            {save.isPending && <Loader2 className="animate-spin" />}
+            {existing ? 'Save changes' : 'Create role'}
+          </Button>
+        </div>
+      </DialogFooter>
+    </form>
   )
 }

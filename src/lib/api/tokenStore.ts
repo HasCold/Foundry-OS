@@ -18,8 +18,8 @@ export const tokenStore = {
     return current?.value ?? null
   },
 
-  set(value: string, expiresAt: string | number): void {
-    current = { value, expiresAt: typeof expiresAt === 'number' ? expiresAt : Date.parse(expiresAt) }
+  set(value: string, expiresIn: number): void {
+    current = { value, expiresAt: Date.now() + expiresIn * 1000 }
   },
 
   clear(): void {

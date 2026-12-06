@@ -1,24 +1,18 @@
 import { useMemo } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import type { DowntimeEvent, ProductionOrderStatus } from '@/types'
 import { useSchedulerStore } from '../store/schedulerStore'
 import { schedulerApi } from '../api/schedulerApi'
 import { computeMachineLoad } from '../utils/capacity'
 import { toast } from '@/components/ui/toast-store'
 
-export const SCHEDULER_QUERY_KEY = ['scheduler']
-
 export function useScheduler() {
   const orders = useSchedulerStore((s) => s.orders)
   const machines = useSchedulerStore((s) => s.machines)
-  const queryClient = useQueryClient()
-
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: SCHEDULER_QUERY_KEY })
 
   const statusMutation = useMutation({
     mutationFn: schedulerApi.setOrderStatus,
     onSuccess: (_data, vars) => {
-      invalidate()
       toast({ title: `Order moved to ${vars.status.replace('_', ' ')}`, variant: 'success' })
     },
   })
@@ -26,7 +20,6 @@ export function useScheduler() {
   const downtimeMutation = useMutation({
     mutationFn: schedulerApi.startDowntime,
     onSuccess: () => {
-      invalidate()
       toast({ title: 'Downtime logged', description: 'Machine capacity gauge updated.', variant: 'warning' })
     },
   })
@@ -34,7 +27,6 @@ export function useScheduler() {
   const resolveDowntimeMutation = useMutation({
     mutationFn: schedulerApi.resolveDowntime,
     onSuccess: () => {
-      invalidate()
       toast({ title: 'Machine back online', variant: 'success' })
     },
   })

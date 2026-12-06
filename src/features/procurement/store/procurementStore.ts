@@ -38,17 +38,11 @@ export const useProcurementStore = create<ProcurementState>((set, get) => ({
       createdDate: new Date().toISOString(),
     }
 
-    // Direct calls: Inventory and MRP are Procurement's own close collaborators —
-    // "approving a PO raises on-order inventory and clears the suggestion" is a
-    // single procurement-domain concept, not a cross-cutting concern.
     suggested.lines.forEach((line) => useInventoryStore.getState().incrementOnOrder(line.itemId, line.quantity))
     useMrpStore.getState().removeSuggestedPO(suggested.id)
 
     set((state) => ({ purchaseOrders: [approved, ...state.purchaseOrders] }))
 
-    // Event, not a direct call: Finance (and anything else added later) reacts to
-    // "a PO was approved" without Procurement needing to import Finance at all.
-    // See src/app/domainIntegrations.ts for what listens to this.
     appEvents.emit('po.approved', { po: approved })
   },
 
@@ -56,10 +50,7 @@ export const useProcurementStore = create<ProcurementState>((set, get) => ({
     set((state) => ({
       purchaseOrders: state.purchaseOrders.map((p) => (p.id === poId ? { ...p, status } : p)),
     }))
-    // Note: this action deliberately never sets 'partially_received' or
-    // 'fully_completed' — those two statuses only ever result from
-    // recordReceipt(), so the receiving math and the status are always
-    // derived from the same place instead of two paths disagreeing.
+    // Receipt statuses are set only by recordReceipt, next to the receiving math.
   },
 
   recordReceipt: (poId, lineInputs, receivedBy) => {
@@ -98,9 +89,6 @@ export const useProcurementStore = create<ProcurementState>((set, get) => ({
       totalValueReceived: receiptLines.reduce((sum, l) => sum + l.quantityReceived * l.unitCost, 0),
     }
 
-    // Direct call: physically receiving goods against a PO is Procurement +
-    // Inventory's own concern (raise on-hand, drop on-order, log a lot) —
-    // reuses the exact same action a full receipt always used.
     receiptLines.forEach((l) => useInventoryStore.getState().receiveOnOrder(l.itemId, l.quantityReceived, po.supplierName, po.poNumber))
 
     set((state) => ({
@@ -108,8 +96,6 @@ export const useProcurementStore = create<ProcurementState>((set, get) => ({
       receiptEvents: [receiptEvent, ...state.receiptEvents],
     }))
 
-    // Event: Finance reacts by walking the received value from "Inventory in
-    // Transit" into Raw Materials — see domainIntegrations.ts.
     appEvents.emit('po.receiptRecorded', { po: updatedPo, receipt: receiptEvent, isFullyReceived })
   },
 }))

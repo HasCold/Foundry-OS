@@ -1,8 +1,6 @@
-import { Bell, Coins, LogOut, Moon, Search, Sun } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { Bell, Coins, LogOut, Moon, Sun } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,11 +37,6 @@ export function Topbar() {
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-5">
       <div className="flex items-center gap-3">
         <span className="hidden text-sm font-bold tracking-tight text-foreground md:inline">FoundryOS</span>
-        <Separator orientation="vertical" className="hidden h-5 md:block" />
-        <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search orders, SKUs, purchase orders…" className="pl-8" />
-        </div>
       </div>
       <div className="flex items-center gap-3">
         <DropdownMenu>
@@ -68,7 +61,7 @@ export function Topbar() {
         <Button size="icon" variant="ghost" onClick={toggleTheme} aria-label="Toggle theme" title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
-        <Button size="icon" variant="ghost" className="relative">
+        <Button size="icon" variant="ghost" className="relative" aria-label="Notifications" title="Notifications">
           <Bell className="h-4 w-4" />
           <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
         </Button>

@@ -61,7 +61,7 @@ export function BasicInfoPage() {
 
         {organizations.map((o) => (
           <TabsContent key={o.id} value={o.id} className="flex flex-col gap-5">
-            <OrganizationCard organization={o} onCreated={() => {}} />
+            <OrganizationCard organization={o} />
             <LocationsCard organizationId={o.id} />
           </TabsContent>
         ))}
