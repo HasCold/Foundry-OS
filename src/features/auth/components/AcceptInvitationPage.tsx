@@ -42,13 +42,13 @@ function AcceptForm({ code, invitation }: { code: string; invitation: Invitation
   const navigate = useNavigate()
   const accept = useAcceptInvitation()
   const { user } = useSession()
-  const [fullName, setFullName] = useState('')
+  const [userName, setUserName] = useState('')
   const [password, setPassword] = useState('')
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     accept.mutate(
-      { code, password, fullName: invitation.hasAccount ? undefined : fullName },
+      { code, password, userName: invitation.hasAccount ? undefined : userName },
       {
         onSuccess: (res) =>
           navigate('/login', { state: { notice: res.message, email: invitation.email } satisfies LoginNotice, replace: true }),
@@ -72,12 +72,12 @@ function AcceptForm({ code, invitation }: { code: string; invitation: Invitation
           <AuthAlert tone="info">You already have a FoundryOS account. Enter its password to accept.</AuthAlert>
         ) : (
           <AuthField
-            label="Your full name"
-            name="full_name"
+            label="User name"
+            name="user_name"
             autoComplete="name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            error={fields.fullName}
+            value={userName}
+            onChange={(e) => setUserName(e.target.value)}
+            error={fields.userName}
             required
           />
         )}

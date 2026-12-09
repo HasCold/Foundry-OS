@@ -15,7 +15,7 @@ export function SignUpPage() {
 
   const [organizationName, setOrganizationName] = useState('')
   const [industry, setIndustry] = useState<IndustryType>(INDUSTRY_TYPES[0])
-  const [fullName, setFullName] = useState('')
+  const [userName, setUserName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -29,7 +29,7 @@ export function SignUpPage() {
     setSubmitted(true)
     if (!passwordsMatch) return
     signUp.mutate(
-      { organizationName, industry, fullName, email, password },
+      { organizationName, industry, userName, email, password },
       { onSuccess: (res) => navigate(`/verify?email=${encodeURIComponent(res.verification_sent_to)}`) },
     )
   }
@@ -63,13 +63,13 @@ export function SignUpPage() {
           </Select>
         </div>
         <AuthField
-          label="Your full name"
-          name="full_name"
+          label="User name"
+          name="user_name"
           autoComplete="name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
+          value={userName}
+          onChange={(e) => setUserName(e.target.value)}
           placeholder="Muhammad Hasan Ali"
-          error={fields.fullName}
+          error={fields.userName}
           required
         />
         <AuthField

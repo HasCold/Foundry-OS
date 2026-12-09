@@ -11,6 +11,8 @@ export function SessionSplash() {
   )
 }
 
+export const CHANGE_PASSWORD_PATH = '/change-password'
+
 /** Gate for the app's routes: signed-out visitors go to /login (or the account-status screen). */
 export function RequireAuth() {
   const status = useSessionStore((s) => s.status)

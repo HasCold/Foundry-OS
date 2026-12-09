@@ -8,7 +8,7 @@ export type UserStatusDTO = 'USER_STATUS_UNSPECIFIED' | 'USER_STATUS_PENDING_VER
 
 export interface UserProfileDTO {
   token: string
-  full_name: string
+  user_name: string
   email: string
   status: UserStatusDTO
   email_verified_at: Timestamp

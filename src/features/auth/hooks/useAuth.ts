@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
+import { toast } from '@/components/ui/toast-store'
 import { SHOW_ERRORS_INLINE } from '@/lib/queryClient'
 import { authApi } from '../api/authApi'
-import { signOut, startSession } from '../session'
+import { signOut, startSession, loadProfile } from '../session'
 import { useSessionStore } from '../store/sessionStore'
 import type { AcceptInvitationInput, LoginInput, LoginResult, SignUpInput } from '../types'
 
@@ -56,6 +57,25 @@ export function useResetPassword() {
     ...SHOW_ERRORS_INLINE,
     mutationFn: ({ email, code, newPassword }: { email: string; code: string; newPassword: string }) =>
       authApi.resetPassword(email, code, newPassword),
+  })
+}
+
+export function useUpdateProfile() {
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: async (userName: string) => {
+      await authApi.updateProfile(userName)
+      await loadProfile()
+    },
+    onSuccess: () => toast({ title: 'Profile saved', variant: 'success' }),
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: ({ currentPassword, newPassword }: { currentPassword: string; newPassword: string }) =>
+      authApi.changePassword(currentPassword, newPassword),
   })
 }
 

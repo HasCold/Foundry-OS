@@ -36,6 +36,11 @@ export interface MemberProfileDTO {
   departments: DepartmentProfileDTO[]
 }
 
+export interface AddMemberResponseDTO {
+  member: MemberProfileDTO
+  existing_account: boolean
+}
+
 export type InvitationStatusDTO =
   | 'INVITATION_STATUS_UNSPECIFIED'
   | 'INVITATION_STATUS_PENDING'

@@ -16,7 +16,7 @@ export type UserStatus = 'pending_verification' | 'active' | 'disabled'
 /** A person, as the app shows them. `id` is the public user token (usr_…). */
 export interface UserProfile {
   id: string
-  fullName: string
+  userName: string
   email: string
   status: UserStatus
   lastLoginAt: string | null
@@ -32,7 +32,7 @@ export interface CompanyProfile {
 }
 
 export interface SignUpInput {
-  fullName: string
+  userName: string
   email: string
   password: string
   organizationName: string
@@ -66,7 +66,7 @@ export interface InvitationPreview {
 export interface AcceptInvitationInput {
   code: string
   password: string
-  fullName?: string
+  userName?: string
 }
 
 /** Why a signed-in session can't be used, shown on the account-status screen. */
