@@ -44,7 +44,7 @@ export function UsersPage() {
       accessor: (m) => (
         <div>
           <p className="flex items-center gap-1.5 font-medium text-foreground">
-            {m.user.fullName}
+            {m.user.userName}
             {m.isSuperUser && (
               <Badge variant="warning">
                 <Crown className="h-3 w-3" />
@@ -55,7 +55,7 @@ export function UsersPage() {
           <p className="text-xs text-muted-foreground">{m.user.email}</p>
         </div>
       ),
-      sortValue: (m) => m.user.fullName.toLowerCase(),
+      sortValue: (m) => m.user.userName.toLowerCase(),
     },
     {
       id: 'placement',
@@ -147,7 +147,7 @@ export function UsersPage() {
             rowKey={(m) => m.id}
             searchable
             searchPlaceholder="Search by name or email…"
-            searchAccessor={(m) => `${m.user.fullName} ${m.user.email}`}
+            searchAccessor={(m) => `${m.user.userName} ${m.user.email}`}
             defaultSort={{ columnId: 'name', direction: 'asc' }}
             emptyMessage={members.isPending ? 'Loading users…' : 'No users match.'}
             toolbar={

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast-store'
 import { SHOW_ERRORS_INLINE } from '@/lib/queryClient'
 import { rbacApi } from '../api/rbacApi'
-import type { InvitationInput, RoleInput } from '../types'
+import type { AddMemberInput, InvitationInput, RoleInput } from '../types'
 import { groupByModule } from '../utils/permissions'
 
 export const rbacKeys = {
@@ -80,6 +80,28 @@ export function useSaveMemberAccess() {
     },
     onSuccess: () => saved('Access updated'),
     onSettled: () => qc.invalidateQueries({ queryKey: rbacKeys.members() }),
+  })
+}
+
+/** Adds someone at once, without an emailed link. A pending invitation for them is revoked by the server. */
+export function useAddMember() {
+  const qc = useQueryClient()
+  return useMutation({
+    ...SHOW_ERRORS_INLINE,
+    mutationFn: (input: AddMemberInput) => rbacApi.addMember(input),
+    onSuccess: ({ member, existingAccount }) => {
+      toast({
+        title: `${member.user.userName || member.user.email} added`,
+        description: existingAccount
+          ? 'They already had an account, so they sign in with their own password.'
+          : 'Share the email and password with them so they can sign in.',
+        variant: 'success',
+      })
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: rbacKeys.members() }),
+        qc.invalidateQueries({ queryKey: rbacKeys.invitations() }),
+      ])
+    },
   })
 }
 

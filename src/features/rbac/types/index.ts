@@ -105,6 +105,20 @@ export interface Invitation {
   createdAt: string
 }
 
+export interface AddMemberInput {
+  email: string
+  userName: string
+  password: string
+  departmentIds: string[]
+  roleIds: string[]
+}
+
+export interface AddMemberResult {
+  member: Member
+  /** They already had an account and keep signing in with their own password. */
+  existingAccount: boolean
+}
+
 export interface InvitationInput {
   email: string
   departmentIds: string[]

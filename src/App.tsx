@@ -4,7 +4,9 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/toaster'
 import { queryClient } from '@/lib/queryClient'
 import { AppLayout } from '@/components/layout/AppLayout'
-import { RequireAuth, RedirectIfAuthed, SessionReady } from '@/features/auth/components/RequireAuth'
+import { CHANGE_PASSWORD_PATH, RequireAuth, RedirectIfAuthed, SessionReady } from '@/features/auth/components/RequireAuth'
+import { ChangePasswordPage } from '@/features/auth/components/ChangePasswordPage'
+import { PROFILE_PATH, ProfilePage } from '@/features/auth/components/ProfilePage'
 import { LoginPage } from '@/features/auth/components/LoginPage'
 import { SignUpPage } from '@/features/auth/components/SignUpPage'
 import { VerifyEmailPage } from '@/features/auth/components/VerifyEmailPage'
@@ -39,7 +41,10 @@ export default function App() {
 
             {/* Everything else requires a session. */}
             <Route element={<RequireAuth />}>
+              <Route path={CHANGE_PASSWORD_PATH} element={<ChangePasswordPage />} />
               <Route element={<AppLayout />}>
+                {/* Every signed-in person, whatever their roles. */}
+                <Route path={PROFILE_PATH} element={<ProfilePage />} />
                 <Route element={<OrganizationOnboarding />}>
                   {ALL_PAGES.map((page) => (
                     <Route

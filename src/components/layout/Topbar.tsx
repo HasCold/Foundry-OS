@@ -1,4 +1,5 @@
-import { Bell, Coins, LogOut, Moon, Sun } from 'lucide-react'
+import { Bell, Coins, LogOut, Moon, Sun, UserRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useThemeStore } from '@/store/themeStore'
 import { useSession, useSignOut } from '@/features/auth/hooks/useAuth'
+import { PROFILE_PATH } from '@/features/auth/components/ProfilePage'
 import { useCurrency } from '@/features/finance/hooks/useCurrency'
 import type { CurrencyCode } from '@/types'
 
@@ -30,7 +32,7 @@ export function Topbar() {
   const signOut = useSignOut()
   const { activeCurrency, setActiveCurrency } = useCurrency()
 
-  const displayName = user?.fullName ?? ''
+  const displayName = user?.userName ?? ''
   const displayOrg = company?.name ?? ''
 
   return (
@@ -84,6 +86,12 @@ export function Topbar() {
               {company?.isSuperUser && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Super User · full access</span>}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to={PROFILE_PATH}>
+                <UserRound className="h-4 w-4" />
+                My profile
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => signOut.mutate()} disabled={signOut.isPending} className="text-destructive focus:text-destructive">
               <LogOut className="h-4 w-4" />
               Log out

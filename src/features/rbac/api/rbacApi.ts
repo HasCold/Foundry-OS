@@ -1,6 +1,6 @@
 import { api, type MessageResponse } from '@/lib/api'
-import type { InvitationInput, RoleInput } from '../types'
-import type { CatalogResourceDTO, InvitationProfileDTO, MemberProfileDTO, RoleProfileDTO } from './dto'
+import type { AddMemberInput, AddMemberResult, InvitationInput, RoleInput } from '../types'
+import type { AddMemberResponseDTO, CatalogResourceDTO, InvitationProfileDTO, MemberProfileDTO, RoleProfileDTO } from './dto'
 import { fromPermissions, toCatalogResource, toInvitation, toMember, toRole } from './mappers'
 
 // Access control. Everything except the catalog is for the super user only;
@@ -28,6 +28,16 @@ export const rbacApi = {
     api.put<MessageResponse>(`/members/${id(memberId)}/roles`, { role_ids: roleIds }),
   setMemberPlacement: (memberId: string, departmentIds: string[]) =>
     api.put<MessageResponse>(`/members/${id(memberId)}/placement`, { department_ids: departmentIds }),
+  addMember: async (input: AddMemberInput): Promise<AddMemberResult> => {
+    const res = await api.post<AddMemberResponseDTO>('/members', {
+      email: input.email,
+      user_name: input.userName,
+      password: input.password,
+      department_ids: input.departmentIds,
+      role_ids: input.roleIds,
+    })
+    return { member: toMember(res.member), existingAccount: res.existing_account }
+  },
   disableMember: (memberId: string) => api.post<MessageResponse>(`/members/${id(memberId)}/disable`),
   enableMember: (memberId: string) => api.post<MessageResponse>(`/members/${id(memberId)}/enable`),
 

@@ -11,7 +11,7 @@ const USER_STATUS: Record<UserStatusDTO, UserStatus> = {
 export function toUserProfile(dto: UserProfileDTO): UserProfile {
   return {
     id: dto.token,
-    fullName: dto.full_name,
+    userName: dto.user_name,
     email: dto.email,
     status: USER_STATUS[dto.status] ?? 'disabled',
     lastLoginAt: dto.last_login_at,

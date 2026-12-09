@@ -1,12 +1,13 @@
 import { api, type MessageResponse } from '@/lib/api'
 import type { SignedInSession } from '../store/sessionStore'
-import type { AcceptInvitationInput, CompanyProfile, InvitationPreview, LoginInput, SignUpInput, VerifyEmailNext } from '../types'
+import type { AcceptInvitationInput, CompanyProfile, InvitationPreview, LoginInput, SignUpInput, UserProfile, VerifyEmailNext } from '../types'
 import type {
   LoginResponseDTO,
   LookupInvitationResponseDTO,
   MeResponseDTO,
   SessionDTO,
   SignUpResponseDTO,
+  UserProfileDTO,
   VerifyEmailResponseDTO,
 } from './dto'
 import { toCompanyProfile, toUserProfile } from './mappers'
@@ -26,7 +27,7 @@ export const authApi = {
       {
         organization_name: input.organizationName,
         industry: input.industry,
-        full_name: input.fullName,
+        user_name: input.userName,
         email: input.email,
         password: input.password,
       },
@@ -64,6 +65,12 @@ export const authApi = {
     }
   },
 
+  updateProfile: async (userName: string): Promise<UserProfile> =>
+    toUserProfile(await api.put<UserProfileDTO>('/auth/me', { user_name: userName })),
+
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post<MessageResponse>('/auth/password/change', { current_password: currentPassword, new_password: newPassword }),
+
   forgotPassword: (email: string) => api.post<MessageResponse>('/auth/password/forgot', { email }, PUBLIC),
 
   resetPassword: (email: string, code: string, newPassword: string) =>
@@ -82,7 +89,7 @@ export const authApi = {
   acceptInvitation: (input: AcceptInvitationInput) =>
     api.post<MessageResponse>(
       '/auth/invitations/accept',
-      { code: input.code, password: input.password, full_name: input.fullName ?? '' },
+      { code: input.code, password: input.password, user_name: input.userName ?? '' },
       PUBLIC,
     ),
 }

@@ -50,7 +50,7 @@ function MemberAccessForm({ member, roles, onClose }: { member: Member; roles: R
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Manage user — {member.user.fullName}</DialogTitle>
+        <DialogTitle>Manage user — {member.user.userName}</DialogTitle>
         <DialogDescription>{member.user.email}</DialogDescription>
       </DialogHeader>
 
