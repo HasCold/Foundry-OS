@@ -100,7 +100,7 @@ export function DashboardPage() {
             <Link key={link.to} to={link.to}>
               <Card className="h-full transition-colors hover:border-primary/40 hover:bg-primary/[0.03]">
                 <CardContent className="flex items-start gap-3 p-4">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
                     <link.icon className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-0 flex-1">

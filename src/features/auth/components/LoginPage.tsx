@@ -71,17 +71,17 @@ export function LoginPage() {
               type="button"
               disabled={selectCompany.isPending}
               onClick={() => pick(company)}
-              className="flex w-full items-center gap-3 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-3 text-left transition hover:border-blue-500 hover:bg-slate-800 disabled:opacity-60"
+              className="flex w-full items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-3 text-left transition hover:border-primary hover:bg-muted disabled:opacity-60"
             >
-              <Building2 className="h-5 w-5 shrink-0 text-blue-400" />
+              <Building2 className="h-5 w-5 shrink-0 text-brand" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-white">{company.name}</span>
-                <span className="block truncate text-xs text-slate-400">
+                <span className="block truncate text-sm font-medium text-foreground">{company.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">
                   {company.industry}
                   {company.isSuperUser && ' · Super user'}
                 </span>
               </span>
-              <ChevronRight className="h-4 w-4 text-slate-500" />
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
           ))}
           {message && <AuthAlert>{message}</AuthAlert>}
@@ -91,7 +91,7 @@ export function LoginPage() {
               setSelection(null)
               setPassword('')
             }}
-            className="w-full pt-2 text-center text-sm text-slate-400 hover:text-slate-200"
+            className="w-full pt-2 text-center text-sm text-muted-foreground hover:text-foreground"
           >
             Use a different account
           </button>
@@ -128,7 +128,7 @@ export function LoginPage() {
           error={fields.password}
           required
           aside={
-            <Link to="/forgot-password" className="text-xs font-medium text-blue-400 hover:text-blue-300">
+            <Link to="/forgot-password" className="text-xs font-medium text-brand hover:underline">
               Forgot password?
             </Link>
           }
@@ -150,9 +150,9 @@ export function LoginPage() {
 
         <AuthSubmit pending={login.isPending}>Sign in</AuthSubmit>
 
-        <p className="text-center text-sm text-slate-400">
+        <p className="text-center text-sm text-muted-foreground">
           New to FoundryOS?{' '}
-          <Link to="/signup" className="font-medium text-blue-400 hover:text-blue-300">
+          <Link to="/signup" className="font-medium text-brand hover:underline">
             Create an account
           </Link>
         </p>

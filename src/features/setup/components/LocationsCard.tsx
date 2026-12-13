@@ -28,7 +28,7 @@ export function LocationsCard({ organizationId }: { organizationId: string }) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
             <MapPin className="h-5 w-5" />
           </div>
           <div>
@@ -93,7 +93,7 @@ export function LocationsCard({ organizationId }: { organizationId: string }) {
                 </div>
 
                 <div className="mt-auto flex items-center justify-between gap-2">
-                  <Button size="xs" variant="ghost" className="px-0 text-primary hover:bg-transparent hover:underline" onClick={() => setViewingDepartments(location)}>
+                  <Button size="xs" variant="ghost" className="px-0 text-brand hover:bg-transparent hover:underline" onClick={() => setViewingDepartments(location)}>
                     <Network className="h-3.5 w-3.5" />
                     Departments
                   </Button>

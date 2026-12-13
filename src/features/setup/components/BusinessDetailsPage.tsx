@@ -29,7 +29,7 @@ export function BusinessDetailsPage() {
       {isSuccess && organizations.length === 0 && (
         <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           No organization yet. Business details are kept per organization —{' '}
-          <Link to={COMPANY_PROFILE_PATH} className="font-medium text-primary hover:underline">
+          <Link to={COMPANY_PROFILE_PATH} className="font-medium text-brand hover:underline">
             create one in Company Profile
           </Link>{' '}
           first.

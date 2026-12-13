@@ -66,7 +66,7 @@ export function BomTreeRow({ node, depth, rollups, onEdit, onAddChild, onDelete,
         >
           {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </button>
-        <Icon className={cn('h-4 w-4 shrink-0', node.type === 'finished_good' && 'text-primary')} />
+        <Icon className={cn('h-4 w-4 shrink-0', node.type === 'finished_good' && 'text-brand')} />
         <span className="min-w-0 flex-1 truncate">{node.name}</span>
         <span className="hidden shrink-0 font-mono text-xs text-muted-foreground sm:inline">{node.sku}</span>
         <Badge variant={TYPE_BADGE_VARIANT[node.type]} className="hidden shrink-0 md:inline-flex">

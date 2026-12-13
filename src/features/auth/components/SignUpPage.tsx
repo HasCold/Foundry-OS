@@ -48,9 +48,9 @@ export function SignUpPage() {
           required
         />
         <div className="space-y-1.5">
-          <Label className="text-slate-300">Industry</Label>
+          <Label className="text-foreground">Industry</Label>
           <Select value={industry} onValueChange={(v) => setIndustry(v as IndustryType)}>
-            <SelectTrigger className="border-slate-700 bg-slate-800 text-white">
+            <SelectTrigger className="bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -137,9 +137,9 @@ export function SignUpPage() {
 
         <AuthSubmit pending={signUp.isPending}>Create account</AuthSubmit>
 
-        <p className="text-center text-sm text-slate-400">
+        <p className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-blue-400 hover:text-blue-300">
+          <Link to="/login" className="font-medium text-brand hover:underline">
             Sign in
           </Link>
         </p>
