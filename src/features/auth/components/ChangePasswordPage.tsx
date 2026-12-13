@@ -75,7 +75,7 @@ export function ChangePasswordPage() {
         <AuthSubmit pending={change.isPending}>Set new password</AuthSubmit>
 
         <div className="text-center text-sm">
-          <Link to={PROFILE_PATH} className="text-slate-400 hover:text-slate-200">
+          <Link to={PROFILE_PATH} className="text-muted-foreground hover:text-foreground">
             Back to my profile
           </Link>
         </div>

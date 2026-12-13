@@ -12,7 +12,7 @@ interface StatCardProps {
 }
 
 const toneRing: Record<string, string> = {
-  default: 'bg-primary/10 text-primary',
+  default: 'bg-brand/10 text-brand',
   success: 'bg-success/10 text-success',
   warning: 'bg-warning/10 text-warning',
   destructive: 'bg-destructive/10 text-destructive',

@@ -39,7 +39,7 @@ function NoOrganizationBanner({ canCreate }: { canCreate: boolean }) {
         {!canCreate && ' Ask the company owner to set one up.'}
       </p>
       {canCreate && (
-        <Link to={COMPANY_PROFILE_PATH} className="font-medium text-primary hover:underline">
+        <Link to={COMPANY_PROFILE_PATH} className="font-medium text-brand hover:underline">
           Create organization
         </Link>
       )}

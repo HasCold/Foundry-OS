@@ -79,11 +79,11 @@ export function ResetPasswordPage() {
             type="button"
             disabled={!email || resend.isPending}
             onClick={() => resend.mutate(email)}
-            className="font-medium text-blue-400 hover:text-blue-300 disabled:opacity-50"
+            className="font-medium text-brand hover:underline disabled:opacity-50"
           >
             Send a new code
           </button>
-          <Link to="/login" className="text-slate-400 hover:text-slate-200">
+          <Link to="/login" className="text-muted-foreground hover:text-foreground">
             Back to sign in
           </Link>
         </div>

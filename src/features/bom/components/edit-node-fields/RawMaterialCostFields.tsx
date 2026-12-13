@@ -12,7 +12,7 @@ interface RawMaterialCostFieldsProps {
 /**
  * Raw-material-only cost inputs. Editing "actual" here is what drives the
  * standard-vs-actual variance shown in the BOM cost roll-up — it's highlighted
- * (text-primary) to call out that it's the lever a user would pull to simulate
+ * (text-brand) to call out that it's the lever a user would pull to simulate
  * a price change.
  */
 export function RawMaterialCostFields({ standardUnitCost, actualUnitCost, onChange }: RawMaterialCostFieldsProps) {
@@ -30,7 +30,7 @@ export function RawMaterialCostFields({ standardUnitCost, actualUnitCost, onChan
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-primary">Actual unit cost ($)</Label>
+          <Label className="text-brand">Actual unit cost ($)</Label>
           <Input type="number" step="0.01" value={actualUnitCost} onChange={(e) => onChange({ actualUnitCost: parseNumericInput(e.target.value) })} />
         </div>
       </div>

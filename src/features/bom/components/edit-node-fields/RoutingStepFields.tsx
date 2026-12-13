@@ -42,7 +42,7 @@ export function RoutingStepFields({ routing, onChange }: RoutingStepFieldsProps)
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-primary">Actual labor rate ($/hr)</Label>
+          <Label className="text-brand">Actual labor rate ($/hr)</Label>
           <Input
             type="number"
             step="0.5"
