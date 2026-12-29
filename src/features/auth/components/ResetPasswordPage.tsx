@@ -70,7 +70,7 @@ export function ResetPasswordPage() {
         />
 
         {message && <AuthAlert>{message}</AuthAlert>}
-        {resend.isSuccess && !resend.isPending && <AuthAlert tone="success">A new code is on its way.</AuthAlert>}
+        {resend.isSuccess && !resend.isPending && <AuthAlert tone="success">If an account exists for that email, we've sent a new code.</AuthAlert>}
 
         <AuthSubmit pending={reset.isPending}>Set new password</AuthSubmit>
 
