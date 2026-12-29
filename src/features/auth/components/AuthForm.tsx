@@ -78,7 +78,7 @@ export function AuthSubmit({ pending, children }: { pending: boolean; children: 
   )
 }
 
-export const CHECK_SPAM_HINT = "Find the code in your email inbox. Not there? Check your spam or junk folder."
+export const CHECK_SPAM_HINT = "Find the code in your email inbox. Not there? Check your spam or junk folder, or try again later."
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1)
