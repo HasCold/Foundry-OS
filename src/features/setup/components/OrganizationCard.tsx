@@ -70,7 +70,7 @@ export function OrganizationCard({ organization, onCreated, onCancelCreate }: Or
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
             <Building className="h-5 w-5" />
           </div>
           <div>

@@ -24,7 +24,7 @@ export function AuthField({ label, error, aside, hint, id, className, type, ...i
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <Label htmlFor={fieldId} className="text-slate-300">
+        <Label htmlFor={fieldId} className="text-foreground">
           {label}
         </Label>
         {aside}
@@ -35,9 +35,9 @@ export function AuthField({ label, error, aside, hint, id, className, type, ...i
           type={isPassword && visible ? 'text' : type}
           aria-invalid={Boolean(error)}
           className={cn(
-            'border-slate-700 bg-slate-800 text-white placeholder:text-slate-500',
+            'bg-background',
             isPassword && 'pr-10',
-            error && 'border-red-500/70',
+            error && 'border-destructive',
             className,
           )}
           {...input}
@@ -48,21 +48,21 @@ export function AuthField({ label, error, aside, hint, id, className, type, ...i
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? 'Hide password' : 'Show password'}
             aria-pressed={visible}
-            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-200 focus-visible:text-slate-200 focus-visible:outline-none"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
           >
             {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         )}
       </div>
-      {error ? <p className="text-xs text-red-400">{capitalize(error)}</p> : hint && <p className="text-xs text-slate-400">{hint}</p>}
+      {error ? <p className="text-xs text-destructive">{capitalize(error)}</p> : hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   )
 }
 
 const ALERT_TONES = {
-  error: 'bg-red-500/10 text-red-400',
-  success: 'bg-emerald-500/10 text-emerald-400',
-  info: 'border border-slate-800 bg-slate-800/50 text-slate-300',
+  error: 'bg-destructive/10 text-destructive',
+  success: 'bg-success/10 text-success',
+  info: 'border border-border bg-muted/50 text-muted-foreground',
 } as const
 
 export function AuthAlert({ tone = 'error', children }: { tone?: keyof typeof ALERT_TONES; children: ReactNode }) {
@@ -71,7 +71,7 @@ export function AuthAlert({ tone = 'error', children }: { tone?: keyof typeof AL
 
 export function AuthSubmit({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-500" disabled={pending}>
+    <Button type="submit" className="w-full" disabled={pending}>
       {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
       {children}
     </Button>

@@ -84,7 +84,7 @@ export function InventoryTable({ items }: { items: InventoryItem[] }) {
       className: 'text-right tabular-nums',
       headerClassName: 'text-right',
       sortValue: (r) => r.onOrder,
-      accessor: (r) => (r.onOrder > 0 ? <span className="text-primary">{formatNumber(r.onOrder)}</span> : <span className="text-muted-foreground">—</span>),
+      accessor: (r) => (r.onOrder > 0 ? <span className="text-brand">{formatNumber(r.onOrder)}</span> : <span className="text-muted-foreground">—</span>),
     },
     {
       id: 'unitCost',

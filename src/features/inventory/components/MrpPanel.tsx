@@ -18,7 +18,7 @@ export function MrpPanel({ lastRun, onRun, isRunning }: { lastRun: MrpRunResult 
       <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
         <div>
           <CardTitle className="flex items-center gap-1.5 text-sm">
-            <Sparkles className="h-4 w-4 text-primary" /> MRP Simulation
+            <Sparkles className="h-4 w-4 text-brand" /> MRP Simulation
           </CardTitle>
           <CardDescription>
             Explodes every open production order's BOM against current stock and flags net shortfalls.
@@ -88,7 +88,7 @@ export function MrpPanel({ lastRun, onRun, isRunning }: { lastRun: MrpRunResult 
             {lastRun.suggestedPOs.length > 0 && (
               <div>
                 <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                  <ShoppingCart className="h-4 w-4 text-primary" /> Suggested Purchase Orders ({lastRun.suggestedPOs.length})
+                  <ShoppingCart className="h-4 w-4 text-brand" /> Suggested Purchase Orders ({lastRun.suggestedPOs.length})
                 </p>
                 <div className="space-y-2">
                   {lastRun.suggestedPOs.map((po) => (

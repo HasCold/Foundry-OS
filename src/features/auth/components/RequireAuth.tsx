@@ -5,8 +5,8 @@ import { useSessionStore } from '../store/sessionStore'
 /** Shown while the session is restored from the refresh cookie on page load. */
 export function SessionSplash() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950">
-      <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
     </div>
   )
 }

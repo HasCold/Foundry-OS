@@ -30,7 +30,7 @@ export function AcceptInvitationPage() {
   if (lookup.isPending) {
     return (
       <AuthLayout title="Checking your invitation">
-        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
       </AuthLayout>
     )
   }
@@ -105,7 +105,7 @@ function InvalidLink({ message }: { message: string }) {
       <div className="space-y-4">
         <AuthAlert>{message}</AuthAlert>
         <p className="text-center text-sm">
-          <Link to="/login" className="font-medium text-blue-400 hover:text-blue-300">
+          <Link to="/login" className="font-medium text-brand hover:underline">
             Go to sign in
           </Link>
         </p>

@@ -35,7 +35,7 @@ export function ForgotPasswordPage() {
         {message && <AuthAlert>{message}</AuthAlert>}
         <AuthSubmit pending={forgot.isPending}>Send code</AuthSubmit>
         <p className="text-center text-sm">
-          <Link to="/login" className="text-slate-400 hover:text-slate-200">
+          <Link to="/login" className="text-muted-foreground hover:text-foreground">
             Back to sign in
           </Link>
         </p>

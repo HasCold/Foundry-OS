@@ -38,11 +38,11 @@ export function AccountStatusPage() {
   return (
     <AuthLayout title={title} description="">
       <div className="space-y-5 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/10 text-blue-400">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand">
           <Icon className="h-6 w-6" />
         </div>
-        <p className="text-sm text-slate-300">{body}</p>
-        <Link to="/login" className="inline-block text-sm font-medium text-blue-400 hover:text-blue-300">
+        <p className="text-sm text-foreground">{body}</p>
+        <Link to="/login" className="inline-block text-sm font-medium text-brand hover:underline">
           Back to sign in
         </Link>
       </div>
